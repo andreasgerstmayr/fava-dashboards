@@ -1,5 +1,8 @@
 # Changelog
 
+## v2.1.0 (2026-12-05)
+* Bump minimum Fava version to 1.31 and Python to 3.11 [#208](https://github.com/andreasgerstmayr/fava-dashboards/pull/208) ([@andreasgerstmayr](https://github.com/andreasgerstmayr))
+
 ## v2.0.3 (2026-11-19)
 * Support Fava 1.31 [#207](https://github.com/andreasgerstmayr/fava-dashboards/pull/207) ([@andreasgerstmayr](https://github.com/andreasgerstmayr))
 * example: migrate Sankey dashboard to ECharts, add display and threshold variables [#203](https://github.com/andreasgerstmayr/fava-dashboards/pull/203) ([@andreasgerstmayr](https://github.com/andreasgerstmayr))
