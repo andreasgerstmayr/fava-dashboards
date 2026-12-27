@@ -1,5 +1,8 @@
 # Changelog
 
+## v2.1.1 (2026-12-27)
+* fix: ledger.accounts is empty [#211](https://github.com/andreasgerstmayr/fava-dashboards/pull/211) ([@andreasgerstmayr](https://github.com/andreasgerstmayr))
+
 ## v2.1.0 (2026-12-05)
 * Bump minimum Fava version to 1.31 and Python to 3.11 [#208](https://github.com/andreasgerstmayr/fava-dashboards/pull/208) ([@andreasgerstmayr](https://github.com/andreasgerstmayr))
 
