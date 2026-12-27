@@ -103,7 +103,7 @@ class FavaDashboards(FavaExtensionBase):
             date_first, date_last = get_ledger_duration(g.filtered.entries)
 
         commodities = {c.currency: c for c in self.ledger.all_entries_by_type.Commodity}
-        accounts = self.ledger.accounts
+        accounts = dict(self.ledger.accounts)
         return LedgerData(
             dateFirst=date_first,
             dateLast=date_last,

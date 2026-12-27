@@ -84,3 +84,11 @@ def test_legacy_panel_querytable_serializes_positions(client):
     units = {"number": 10.0, "currency": "ITOT"}
     cost = {"number": 105.27, "currency": "USD", "date": "2020-10-04", "label": None}
     assert querytable["rows"] == [[{"units": units, "cost": cost}, units]]
+
+
+def test_ledger_accounts(client):
+    response = client.get("/beancount/extension/FavaDashboards/v2_ledger")
+    assert response.status_code == 200
+    accounts = response.json["data"]["ledgerData"]["accounts"]
+    assert "Assets:US:BofA:Checking" in accounts
+    assert "Equity:Opening-Balances" in accounts
