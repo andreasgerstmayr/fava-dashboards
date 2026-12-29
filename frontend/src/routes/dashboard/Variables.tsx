@@ -1,6 +1,16 @@
-import { Autocomplete, Checkbox, Skeleton, Stack, TextField, ToggleButton, ToggleButtonGroup } from "@mui/material";
+import {
+  Autocomplete,
+  Checkbox,
+  FormLabel,
+  Skeleton,
+  Stack,
+  TextField,
+  ToggleButton,
+  ToggleButtonGroup,
+} from "@mui/material";
 import { QueryClient, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
+import { useId } from "react";
 import { z } from "zod";
 import { ErrorAlert } from "../../components/ErrorAlert";
 import { Ledger } from "../../schemas/v2/ledger";
@@ -32,6 +42,7 @@ interface VariableToolbarProps {
 }
 
 function VariableToolbar({ ledger, variables }: VariableToolbarProps) {
+  const labelId = useId();
   const navigate = useNavigate();
   const { isPending, error, data } = useVariables(ledger, variables);
   const variable = variables[variables.length - 1];
@@ -59,18 +70,27 @@ function VariableToolbar({ ledger, variables }: VariableToolbarProps) {
 
   if (variable.display == "toggle") {
     return (
-      <ToggleButtonGroup
-        exclusive={!variable.multiple}
-        value={value}
-        onChange={(_event, value) => setValue(value)}
-        sx={{ ...variable.style }}
-      >
-        {options.map((option) => (
-          <ToggleButton key={option} value={option}>
-            {option}
-          </ToggleButton>
-        ))}
-      </ToggleButtonGroup>
+      <Stack direction="row" spacing={1} alignItems="center">
+        {variable.label && (
+          <FormLabel component="span" id={labelId} sx={{ color: "black", whiteSpace: "nowrap" }}>
+            {variable.label}
+          </FormLabel>
+        )}
+        <ToggleButtonGroup
+          aria-labelledby={variable.label ? labelId : undefined}
+          aria-label={variable.label ? undefined : variable.name}
+          exclusive={!variable.multiple}
+          value={value}
+          onChange={(_event, value) => setValue(value)}
+          sx={{ ...variable.style }}
+        >
+          {options.map((option) => (
+            <ToggleButton key={option} value={option}>
+              {option}
+            </ToggleButton>
+          ))}
+        </ToggleButtonGroup>
+      </Stack>
     );
   }
 

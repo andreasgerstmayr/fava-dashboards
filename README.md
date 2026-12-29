@@ -78,7 +78,7 @@ Variables can be defined on dashboards or panels.
 Dashboard variables are available to all panels in that dashboard, and panel variables are only available to that panel.
 
 * `name`: variable name
-* `label`: optional display label. Default: variable name
+* `label`: optional display label. If omitted, selects show the variable name and toggles have no visible label.
 * `display`: optional variable control type. Must be one of `select` or `toggle`. Default: `select`
 * `style`: optional custom MUI style properties for the variable control
 * `multiple`: optional flag to allow selecting multiple values. Default: `false`
