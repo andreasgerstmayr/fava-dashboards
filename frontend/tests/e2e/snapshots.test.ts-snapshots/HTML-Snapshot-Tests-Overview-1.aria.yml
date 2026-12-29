@@ -161,12 +161,12 @@
         - gridcell /\$\d+,\d+/
         - gridcell /\$\d+,\d+/
         - gridcell /\$\d+,\d+/
-      - row /Net Profit \$\d+,\d+ \$\d+,\d+ \$\d+,\d+ \$\d+,\d+ \$\d+,\d+ \$\d+,\d+ \$\d+,\d+ \$\d+,\d+ \$\d+,\d+ \$\d+,\d+ \$\d+,\d+ \$\d+,\d+ -\$\d+,\d+ \$\d+,\d+ \$\d+,\d+ \$\d+,\d+ \$\d+,\d+ \$\d+,\d+ \$\d+,\d+/:
+      - row /Net Profit \$\d+,\d+ \$\d+,\d+ \$\d+,\d+ -\$\d+,\d+ \$\d+,\d+ \$\d+,\d+ \$\d+,\d+ \$\d+,\d+ \$\d+,\d+ \$\d+,\d+ \$\d+,\d+ \$\d+,\d+ -\$\d+,\d+ \$\d+,\d+ \$\d+,\d+ \$\d+,\d+ \$\d+,\d+ \$\d+,\d+ \$\d+,\d+/:
         - gridcell "Net Profit"
         - gridcell /\$\d+,\d+/
         - gridcell /\$\d+,\d+/
         - gridcell /\$\d+,\d+/
-        - gridcell /\$\d+,\d+/
+        - gridcell /-\$\d+,\d+/
         - gridcell /\$\d+,\d+/
         - gridcell /\$\d+,\d+/
         - gridcell /\$\d+,\d+/
@@ -203,14 +203,14 @@
         - gridcell /\$\d+,\d+/
         - gridcell /\$\d+,\d+/
         - gridcell /\$\d+,\d+/
-      - row /Liabilities \$\d+ \$\d+ \$\d+ \$\d+ \$\d+ \$\d+ \$\d+,\d+ \$\d+,\d+ \$\d+,\d+ \$\d+,\d+ \$\d+,\d+ \$\d+,\d+ \$\d+,\d+ \$\d+,\d+ \$\d+,\d+ \$\d+,\d+ \$\d+,\d+ \$\d+,\d+ \$\d+,\d+/:
+      - row /Liabilities \$\d+ \$\d+ \$\d+ \$\d+,\d+ \$\d+,\d+ \$\d+,\d+ \$\d+,\d+ \$\d+,\d+ \$\d+,\d+ \$\d+,\d+ \$\d+,\d+ \$\d+,\d+ \$\d+,\d+ \$\d+,\d+ \$\d+,\d+ \$\d+,\d+ \$\d+,\d+ \$\d+,\d+ \$\d+,\d+/:
         - gridcell "Liabilities"
         - gridcell /\$\d+/
         - gridcell /\$\d+/
         - gridcell /\$\d+/
-        - gridcell /\$\d+/
-        - gridcell /\$\d+/
-        - gridcell /\$\d+/
+        - gridcell /\$\d+,\d+/
+        - gridcell /\$\d+,\d+/
+        - gridcell /\$\d+,\d+/
         - gridcell /\$\d+,\d+/
         - gridcell /\$\d+,\d+/
         - gridcell /\$\d+,\d+/
