@@ -4652,7 +4652,7 @@ declare module "fava-dashboards" {
   export type Ledger = LedgerData & LedgerApi;
   
   interface LedgerApi {
-      query<T = any>(bql: string): Promise<QueryResult<T>>;
+      query<T = any>(bql: string, options?: QueryOptions): Promise<QueryResult<T>>;
       urlFor(url: string): string;
   }
   
@@ -4705,6 +4705,12 @@ declare module "fava-dashboards" {
   export interface Position {
       units: Amount;
       cost?: Cost;
+  }
+  
+  export interface QueryOptions {
+      time?: string | null;
+      account?: string | null;
+      filter?: string | null;
   }
   
   export type QueryResult<T> = T[];
