@@ -65,6 +65,9 @@ class FavaDashboards(FavaExtensionBase):
                     dashboards_path = path
                     break
 
+        if override := os.environ.get("FAVA_DASHBOARDS_CONFIG_PATH"):
+            dashboards_path = Path(override).resolve()
+
         return ExtConfig(dashboards_path=dashboards_path)
 
     def read_dashboards_utils(self, dashboards_yaml):
