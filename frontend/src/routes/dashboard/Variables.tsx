@@ -70,7 +70,7 @@ function VariableToolbar({ ledger, variables }: VariableToolbarProps) {
 
   if (variable.display == "toggle") {
     return (
-      <Stack direction="row" spacing={1} alignItems="center">
+      <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
         {variable.label && (
           <FormLabel component="span" id={labelId} sx={{ color: "black", whiteSpace: "nowrap" }}>
             {variable.label}

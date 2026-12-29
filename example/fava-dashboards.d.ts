@@ -17370,8 +17370,8 @@ declare module "@mui/x-data-grid" {
   import { BaseMenuItemPropsOverrides as BaseMenuItemPropsOverrides_2 } from '@mui/x-data-grid';
   import type { DimensionsState } from '@mui/x-virtualizer/models';
   import { EMPTY_RENDER_CONTEXT } from '@mui/x-virtualizer';
-  import { EventListenerOptions as EventListenerOptions_2 } from '@mui/x-internals/EventManager';
-  import { EventManager } from '@mui/x-internals/EventManager';
+  import type { EventListenerOptions as EventListenerOptions_2 } from '@mui/x-internals/EventManager';
+  import type { EventManager } from '@mui/x-internals/EventManager';
   import { ForwardRefExoticComponent } from 'react';
   import { GridBaseIconProps as GridBaseIconProps_2 } from '@mui/x-data-grid';
   import { GridCellCoordinates as GridCellCoordinates_2 } from '@mui/x-data-grid';
@@ -17392,6 +17392,7 @@ declare module "@mui/x-data-grid" {
   import { GridPreferencePanelState as GridPreferencePanelState_2 } from '@mui/x-data-grid';
   import { GridRowEntry as GridRowEntry_2 } from '@mui/x-data-grid';
   import { GridRowIdToModelLookup as GridRowIdToModelLookup_2 } from '@mui/x-data-grid';
+  import type { GridRowModelReplace as GridRowModelReplace_2 } from '@mui/x-data-grid';
   import type { GridRowModelUpdate as GridRowModelUpdate_2 } from '@mui/x-data-grid';
   import { GridRowSelectionModel as GridRowSelectionModel_2 } from '@mui/x-data-grid';
   import { GridRowsMetaState as GridRowsMetaState_2 } from '@mui/x-data-grid';
@@ -17402,8 +17403,8 @@ declare module "@mui/x-data-grid" {
   import { GridVirtualizationState as GridVirtualizationState_2 } from '@mui/x-data-grid';
   import { HeightEntry } from '@mui/x-virtualizer/models';
   import { HTMLAttributes } from 'react';
-  import { JSX } from 'react/jsx-runtime';
-  import { LayoutDataGridLegacy } from '@mui/x-virtualizer';
+  import { JSX } from 'react';
+  import type { LayoutDataGrid } from '@mui/x-virtualizer';
   import { MuiBaseEvent } from '@mui/x-internals/types';
   import { MuiEvent } from '@mui/x-internals/types';
   import { MUIStyledCommonProps } from '@mui/system';
@@ -17411,22 +17412,23 @@ declare module "@mui/x-data-grid" {
   import { PropsFromSlot } from '@mui/x-internals/slots';
   import * as React_2 from 'react';
   import { RefAttributes } from 'react';
-  import { RefObject } from '@mui/x-internals/types';
+  import type { RefObject } from '@mui/x-internals/types';
   import { RefObject as RefObject_2 } from 'react';
-  import { RenderContext } from '@mui/x-virtualizer/models';
+  import { RenderContext } from '@mui/x-virtualizer';
   import { RenderProp } from '@mui/x-internals/useComponentRenderer';
-  import { RowsMetaState } from '@mui/x-virtualizer/models';
-  import { RowSpanningState } from '@mui/x-virtualizer/models';
-  import type { Store } from '@mui/x-internals/store';
+  import type { RowsMetaState } from '@mui/x-virtualizer/models';
+  import type { RowSpanningState } from '@mui/x-virtualizer/models';
+  import type { Store } from '@base-ui/utils/store';
   import { StyledComponent } from '@emotion/styled';
-  import { SxProps } from '@mui/material/styles';
+  import { StylesheetErrorReason } from '@mui/x-internals/export';
+  import type { SxProps } from '@mui/material/styles';
   import { SxProps as SxProps_2 } from '@mui/system';
   import { Theme } from '@mui/material/styles';
   import { Theme as Theme_2 } from '@mui/system';
+  import { useOnFirstRender as useFirstRender } from '@base-ui/utils/useOnFirstRender';
   import { default as useOnMount } from '@mui/utils/useOnMount';
-  import { Virtualization } from '@mui/x-virtualizer';
+  import type { Virtualization } from '@mui/x-virtualizer';
   import type { Virtualizer } from '@mui/x-virtualizer';
-  import type { VirtualScrollerCompat } from '@mui/x-virtualizer';
   
   type AcValue<Value, Multiple, DisableClearable, FreeSolo> = Multiple extends true ? Array<Value | AcValueMap<FreeSolo>> : DisableClearable extends true ? NonNullable<Value | AcValueMap<FreeSolo>> : Value | null | AcValueMap<FreeSolo>;
   
@@ -17477,10 +17479,45 @@ declare module "@mui/x-data-grid" {
        * @param {string} value The new value of the input.
        */
       onInputChange?: (event: React.SyntheticEvent, value: string) => void;
+      /** Control the popup open state. */
+      open?: boolean;
+      /**
+       * Callback fired when the popup requests to be opened.
+       * @param {React.SyntheticEvent} event The event source of the callback.
+       */
+      onOpen?: (event: React.SyntheticEvent) => void;
+      /**
+       * Callback fired when the popup requests to be closed.
+       * @param {React.SyntheticEvent} event The event source of the callback.
+       * @param {string} reason The reason for closing.
+       */
+      onClose?: (event: React.SyntheticEvent, reason: string) => void;
+      /** If true, the popup won't close when a value is selected. */
+      disableCloseOnSelect?: boolean;
+      /** If true, the popup opens when the input is focused. */
+      openOnFocus?: boolean;
+      /**
+       * Render the option, use `getOptionLabel` by default.
+       * @param {React.HTMLAttributes<HTMLLIElement> & { key: any }} props The props to apply on the li element.
+       * @param {Value} option The option to render.
+       * @param {object} state The state of each option.
+       * @param {string} state.inputValue The input value.
+       * @param {number} state.index The index of the option in the list.
+       * @param {boolean} state.selected Whether the option is selected.
+       * @returns {React.ReactNode} react node to render
+       */
+      renderOption?: (props: React.HTMLAttributes<HTMLLIElement> & {
+          key: any;
+      }, option: Value, state: {
+          inputValue: string;
+          index: number;
+          selected: boolean;
+      }) => React.ReactNode;
       label?: React.ReactNode;
       placeholder?: string;
       slotProps?: {
           textField: TextFieldProps;
+          chip?: ChipProps | ((value: Value, index: number) => ChipProps);
       };
   };
   
@@ -17524,6 +17561,8 @@ declare module "@mui/x-data-grid" {
   
   export interface BaseMenuListPropsOverrides {}
   
+  export interface BaseModalPropsOverrides {}
+  
   export interface BasePaginationPropsOverrides {}
   
   type BasePlacement = 'top' | 'bottom' | 'left' | 'right';
@@ -17546,6 +17585,7 @@ declare module "@mui/x-data-grid" {
       baseLinearProgress: LinearProgressProps & BaseLinearProgressPropsOverrides;
       baseMenuList: MenuListProps & BaseMenuListPropsOverrides;
       baseMenuItem: MenuItemProps & BaseMenuItemPropsOverrides;
+      baseModal: ModalProps & BaseModalPropsOverrides;
       baseTabs: TabsProps & BaseTabsPropsOverrides;
       baseTextField: TextFieldProps & BaseTextFieldPropsOverrides;
       baseSwitch: SwitchProps & BaseSwitchPropsOverrides;
@@ -17556,6 +17596,7 @@ declare module "@mui/x-data-grid" {
       basePopper: PopperProps & BasePopperPropsOverrides;
       baseTooltip: TooltipProps & BaseTooltipPropsOverrides;
       baseInput: InputProps & BaseInputPropsOverrides;
+      baseTextarea: TextareaProps & BaseTextareaPropsOverrides;
       baseSelect: SelectProps & BaseSelectPropsOverrides;
       baseSelectOption: SelectOptionProps & BaseSelectOptionPropsOverrides;
       baseSkeleton: SkeletonProps & BaseSkeletonPropsOverrides;
@@ -17564,6 +17605,8 @@ declare module "@mui/x-data-grid" {
   export interface BaseSwitchPropsOverrides {}
   
   export interface BaseTabsPropsOverrides {}
+  
+  export interface BaseTextareaPropsOverrides {}
   
   export interface BaseTextFieldPropsOverrides {}
   
@@ -17575,14 +17618,41 @@ declare module "@mui/x-data-grid" {
   
   type ButtonProps = CommonProps & {
       ref?: Ref<HTMLButtonElement>;
+      /**
+       * The content of the button.
+       */
       children?: React.ReactNode;
+      /**
+       * If `true`, the button is disabled.
+       */
       disabled?: boolean;
+      /**
+       * The id of the button element.
+       */
       id?: string;
+      /**
+       * The ARIA role of the button element.
+       */
       role?: string;
+      /**
+       * The size of the button.
+       */
       size?: 'small' | 'medium' | 'large';
+      /**
+       * Element placed before the children.
+       */
       startIcon?: React.ReactNode;
+      /**
+       * The `tabIndex` of the button element.
+       */
       tabIndex?: number;
+      /**
+       * The title of the button element.
+       */
       title?: string;
+      /**
+       * @ignore
+       */
       touchRippleRef?: any;
   };
   
@@ -17613,7 +17683,9 @@ declare module "@mui/x-data-grid" {
       size?: 'small' | 'medium';
       density?: 'standard' | 'compact';
       slotProps?: {
-          htmlInput?: React.InputHTMLAttributes<HTMLInputElement>;
+          htmlInput?: React.InputHTMLAttributes<HTMLInputElement> & {
+              ref?: React.Ref<HTMLInputElement>;
+          };
       };
       style?: React.CSSProperties;
       tabIndex?: number;
@@ -17664,7 +17736,7 @@ declare module "@mui/x-data-grid" {
   
   export interface ColumnMenuPropsOverrides {}
   
-  const COLUMNS_DIMENSION_PROPERTIES: readonly ["maxWidth", "minWidth", "width", "flex"];
+  const COLUMNS_DIMENSION_PROPERTIES: readonly ['maxWidth', 'minWidth', 'width', 'flex'];
   
   export interface ColumnsManagementPropsOverrides {}
   
@@ -17765,13 +17837,19 @@ declare module "@mui/x-data-grid" {
   
   /**
    * The props of the Data Grid component after the pre-processing phase.
+   * `Api` defaults to `any` so that the internals, which are shared across packages,
+   * accept props typed with any of the three API types.
    */
-  interface DataGridProcessedProps<R extends GridValidRowModel = any> extends DataGridPropsWithDefaultValues, DataGridPropsWithComplexDefaultValueAfterProcessing, DataGridPropsWithoutDefaultValue<R>, DataGridProSharedPropsWithoutDefaultValue, Partial<DataGridProSharedPropsWithDefaultValue>, Partial<DataGridPremiumSharedPropsWithDefaultValue> {}
+  interface DataGridProcessedProps<R extends GridValidRowModel = any, Api extends GridApiCommon = any> extends DataGridPropsWithDefaultValues, DataGridPropsWithComplexDefaultValueAfterProcessing, DataGridPropsWithoutDefaultValue<R, Api>, DataGridProSharedPropsWithoutDefaultValue, Partial<DataGridProSharedPropsWithDefaultValue>, Partial<DataGridPremiumSharedPropsWithDefaultValue> {}
   
   /**
    * The props users can give to the Data Grid component.
    */
   export type DataGridProps<R extends GridValidRowModel = any> = Omit<Partial<DataGridPropsWithDefaultValues<R>> & DataGridPropsWithComplexDefaultValueBeforeProcessing & DataGridPropsWithoutDefaultValue<R>, DataGridForcedPropsKey> & {
+      /**
+       * Pagination is always enabled in the Data Grid.
+       * Use the Data Grid Pro to disable it.
+       */
       pagination?: true;
   };
   
@@ -18054,6 +18132,20 @@ declare module "@mui/x-data-grid" {
        */
       throttleRowsMs: number;
       /**
+       * If positive, the Data Grid will periodically revalidate data source rows by re-fetching them from the server when the cache entry has expired.
+       * If the refetched rows are different from the current rows, the grid will update the rows.
+       * Set to `0` to disable polling.
+       * @default 0
+       */
+      dataSourceRevalidateMs: number;
+      /**
+       * If `true`, the previously displayed rows are kept visible while new rows are being fetched after pagination, sorting, or filtering changes.
+       * The loading overlay is rendered on top of the previous rows.
+       * Only applies to flat data; tree data and row grouping always reset the rows on refetch to keep the order consistent with the new response.
+       * @default false
+       */
+      dataSourceKeepPreviousData: boolean;
+      /**
        * If `true`, reordering columns is disabled.
        * @default false
        */
@@ -18120,7 +18212,7 @@ declare module "@mui/x-data-grid" {
   /**
    * The Data Grid props with no default value.
    */
-  interface DataGridPropsWithoutDefaultValue<R extends GridValidRowModel = any> extends CommonProps_2 {
+  interface DataGridPropsWithoutDefaultValue<R extends GridValidRowModel = any, Api extends GridApiCommon = GridApiCommunity> extends CommonProps_2 {
       /**
        * The ref object that allows Data Grid manipulation. Can be instantiated with `useGridApiRef()`.
        */
@@ -18165,11 +18257,19 @@ declare module "@mui/x-data-grid" {
        */
       scrollbarSize?: number;
       /**
+       * The fixed height of the Data Grid.
+       * Accepts a number (pixels), a CSS length (for example `'50vh'`), a percentage, or a CSS calculation.
+       * Percentage values require a parent with an explicit height.
+       * Content-based values such as `'auto'`, `'min-content'`, `'max-content'`, and `'fit-content'` are not supported.
+       * For content-based sizing, use a flex parent container instead.
+       */
+      height?: number | string;
+      /**
        * Function that applies CSS classes dynamically on cells.
        * @param {GridCellParams} params With all properties from [[GridCellParams]].
        * @returns {string} The CSS class to apply to the cell.
        */
-      getCellClassName?: (params: GridCellParams<any, R>) => string;
+      getCellClassName?: (params: GridCellParams<R, any>) => string;
       /**
        * Function that applies CSS classes dynamically on rows.
        * @param {GridRowClassNameParams} params With all properties from [[GridRowClassNameParams]].
@@ -18207,7 +18307,7 @@ declare module "@mui/x-data-grid" {
        * @param {GridCellParams} params With all properties from [[GridCellParams]].
        * @returns {boolean} A boolean indicating if the cell is editable.
        */
-      isCellEditable?: (params: GridCellParams<any, R>) => boolean;
+      isCellEditable?: (params: GridCellParams<R, any>) => boolean;
       /**
        * Determines if a row can be selected.
        * @param {GridRowParams} params With all properties from [[GridRowParams]].
@@ -18219,13 +18319,13 @@ declare module "@mui/x-data-grid" {
        * @param {GridCellParams} params With all properties from [[GridCellParams]].
        * @param {MuiEvent<React.KeyboardEvent | React.MouseEvent>} event The event that caused this prop to be called.
        */
-      onCellEditStart?: GridEventListener<'cellEditStart'>;
+      onCellEditStart?: GridEventListener<'cellEditStart', Api>;
       /**
        * Callback fired when the cell turns to view mode.
        * @param {GridCellParams} params With all properties from [[GridCellParams]].
        * @param {MuiEvent<MuiBaseEvent>} event The event that caused this prop to be called.
        */
-      onCellEditStop?: GridEventListener<'cellEditStop'>;
+      onCellEditStop?: GridEventListener<'cellEditStop', Api>;
       /**
        * Callback fired when a data source request fails.
        * @param {GridGetRowsError | GridUpdateRowError} error The data source error object.
@@ -18236,89 +18336,89 @@ declare module "@mui/x-data-grid" {
        * @param {GridRowParams} params With all properties from [[GridRowParams]].
        * @param {MuiEvent<React.KeyboardEvent | React.MouseEvent>} event The event that caused this prop to be called.
        */
-      onRowEditStart?: GridEventListener<'rowEditStart'>;
+      onRowEditStart?: GridEventListener<'rowEditStart', Api>;
       /**
        * Callback fired when the row turns to view mode.
        * @param {GridRowParams} params With all properties from [[GridRowParams]].
        * @param {MuiEvent<MuiBaseEvent>} event The event that caused this prop to be called.
        */
-      onRowEditStop?: GridEventListener<'rowEditStop'>;
+      onRowEditStop?: GridEventListener<'rowEditStop', Api>;
       /**
        * Callback fired when any cell is clicked.
        * @param {GridCellParams} params With all properties from [[GridCellParams]].
        * @param {MuiEvent<React.MouseEvent>} event The event object.
        * @param {GridCallbackDetails} details Additional details for this callback.
        */
-      onCellClick?: GridEventListener<'cellClick'>;
+      onCellClick?: GridEventListener<'cellClick', Api>;
       /**
        * Callback fired when a double click event comes from a cell element.
        * @param {GridCellParams} params With all properties from [[GridCellParams]].
        * @param {MuiEvent<React.MouseEvent>} event The event object.
        * @param {GridCallbackDetails} details Additional details for this callback.
        */
-      onCellDoubleClick?: GridEventListener<'cellDoubleClick'>;
+      onCellDoubleClick?: GridEventListener<'cellDoubleClick', Api>;
       /**
        * Callback fired when a keydown event comes from a cell element.
        * @param {GridCellParams} params With all properties from [[GridCellParams]].
        * @param {MuiEvent<React.KeyboardEvent>} event The event object.
        * @param {GridCallbackDetails} details Additional details for this callback.
        */
-      onCellKeyDown?: GridEventListener<'cellKeyDown'>;
+      onCellKeyDown?: GridEventListener<'cellKeyDown', Api>;
       /**
        * Callback fired when a click event comes from a column header element.
        * @param {GridColumnHeaderParams} params With all properties from [[GridColumnHeaderParams]].
        * @param {MuiEvent<React.MouseEvent>} event The event object.
        * @param {GridCallbackDetails} details Additional details for this callback.
        */
-      onColumnHeaderClick?: GridEventListener<'columnHeaderClick'>;
+      onColumnHeaderClick?: GridEventListener<'columnHeaderClick', Api>;
       /**
        * Callback fired when a contextmenu event comes from a column header element.
        * @param {GridColumnHeaderParams} params With all properties from [[GridColumnHeaderParams]].
        * @param {MuiEvent<React.MouseEvent>} event The event object.
        */
-      onColumnHeaderContextMenu?: GridEventListener<'columnHeaderContextMenu'>;
+      onColumnHeaderContextMenu?: GridEventListener<'columnHeaderContextMenu', Api>;
       /**
        * Callback fired when a double click event comes from a column header element.
        * @param {GridColumnHeaderParams} params With all properties from [[GridColumnHeaderParams]].
        * @param {MuiEvent<React.MouseEvent>} event The event object.
        * @param {GridCallbackDetails} details Additional details for this callback.
        */
-      onColumnHeaderDoubleClick?: GridEventListener<'columnHeaderDoubleClick'>;
+      onColumnHeaderDoubleClick?: GridEventListener<'columnHeaderDoubleClick', Api>;
       /**
        * Callback fired when a mouseover event comes from a column header element.
        * @param {GridColumnHeaderParams} params With all properties from [[GridColumnHeaderParams]].
        * @param {MuiEvent<React.MouseEvent>} event The event object.
        * @param {GridCallbackDetails} details Additional details for this callback.
        */
-      onColumnHeaderOver?: GridEventListener<'columnHeaderOver'>;
+      onColumnHeaderOver?: GridEventListener<'columnHeaderOver', Api>;
       /**
        * Callback fired when a mouseout event comes from a column header element.
        * @param {GridColumnHeaderParams} params With all properties from [[GridColumnHeaderParams]].
        * @param {MuiEvent<React.MouseEvent>} event The event object.
        * @param {GridCallbackDetails} details Additional details for this callback.
        */
-      onColumnHeaderOut?: GridEventListener<'columnHeaderOut'>;
+      onColumnHeaderOut?: GridEventListener<'columnHeaderOut', Api>;
       /**
        * Callback fired when a mouse enter event comes from a column header element.
        * @param {GridColumnHeaderParams} params With all properties from [[GridColumnHeaderParams]].
        * @param {MuiEvent<React.MouseEvent>} event The event object.
        * @param {GridCallbackDetails} details Additional details for this callback.
        */
-      onColumnHeaderEnter?: GridEventListener<'columnHeaderEnter'>;
+      onColumnHeaderEnter?: GridEventListener<'columnHeaderEnter', Api>;
       /**
        * Callback fired when a mouse leave event comes from a column header element.
        * @param {GridColumnHeaderParams} params With all properties from [[GridColumnHeaderParams]].
        * @param {MuiEvent<React.MouseEvent>} event The event object.
        * @param {GridCallbackDetails} details Additional details for this callback.
        */
-      onColumnHeaderLeave?: GridEventListener<'columnHeaderLeave'>;
+      onColumnHeaderLeave?: GridEventListener<'columnHeaderLeave', Api>;
       /**
        * Callback fired when a column is reordered.
        * @param {GridColumnOrderChangeParams} params With all properties from [[GridColumnOrderChangeParams]].
        * @param {MuiEvent<{}>} event The event object.
        * @param {GridCallbackDetails} details Additional details for this callback.
        */
-      onColumnOrderChange?: GridEventListener<'columnOrderChange'>;
+      onColumnOrderChange?: GridEventListener<'columnOrderChange', Api>;
       /**
        * Callback fired when the density changes.
        * @param {GridDensity} density New density value.
@@ -18331,21 +18431,21 @@ declare module "@mui/x-data-grid" {
        * @param {MuiEvent<React.MouseEvent>} event The event object.
        * @param {GridCallbackDetails} details Additional details for this callback.
        */
-      onRowClick?: GridEventListener<'rowClick'>;
+      onRowClick?: GridEventListener<'rowClick', Api>;
       /**
        * Callback fired when a double click event comes from a row container element.
        * @param {GridRowParams} params With all properties from [[RowParams]].
        * @param {MuiEvent<React.MouseEvent>} event The event object.
        * @param {GridCallbackDetails} details Additional details for this callback.
        */
-      onRowDoubleClick?: GridEventListener<'rowDoubleClick'>;
+      onRowDoubleClick?: GridEventListener<'rowDoubleClick', Api>;
       /**
        * Callback fired when the Data Grid is resized.
        * @param {ElementSize} containerSize With all properties from [[ElementSize]].
        * @param {MuiEvent<{}>} event The event object.
        * @param {GridCallbackDetails} details Additional details for this callback.
        */
-      onResize?: GridEventListener<'debouncedResize'>;
+      onResize?: GridEventListener<'debouncedResize', Api>;
       /**
        * Callback fired when the state of the Data Grid is updated.
        * @param {GridState} state The new state.
@@ -18353,7 +18453,7 @@ declare module "@mui/x-data-grid" {
        * @param {GridCallbackDetails} details Additional details for this callback.
        * @ignore - do not document.
        */
-      onStateChange?: GridEventListener<'stateChange'>;
+      onStateChange?: GridEventListener<'stateChange', Api>;
       /**
        * The pagination model of type [[GridPaginationModel]] which refers to current `page` and `pageSize`.
        */
@@ -18368,7 +18468,7 @@ declare module "@mui/x-data-grid" {
        * @param {GridPaginationModel} model Updated pagination model.
        * @param {GridCallbackDetails} details Additional details for this callback.
        */
-      onPaginationModelChange?: (model: GridPaginationModel, details: GridCallbackDetails<'pagination'>) => void;
+      onPaginationModelChange?: (model: GridPaginationModel, details: GridCallbackDetails<'pagination', Api>) => void;
       /**
        * Callback fired when the row count has changed.
        * @param {number} count Updated row count.
@@ -18385,28 +18485,30 @@ declare module "@mui/x-data-grid" {
        * @param {MuiEvent<{}>} event The event object.
        * @param {GridCallbackDetails} details Additional details for this callback.
        */
-      onPreferencePanelClose?: GridEventListener<'preferencePanelClose'>;
+      onPreferencePanelClose?: GridEventListener<'preferencePanelClose', Api>;
       /**
        * Callback fired when the preferences panel is opened.
        * @param {GridPreferencePanelParams} params With all properties from [[GridPreferencePanelParams]].
        * @param {MuiEvent<{}>} event The event object.
        * @param {GridCallbackDetails} details Additional details for this callback.
        */
-      onPreferencePanelOpen?: GridEventListener<'preferencePanelOpen'>;
+      onPreferencePanelOpen?: GridEventListener<'preferencePanelOpen', Api>;
       /**
-       * Callback fired when the menu is opened.
+       * Callback fired when a grid menu is opened.
+       * This includes the column menu, the actions cell menu, and the toolbar menus.
        * @param {GridMenuParams} params With all properties from [[GridMenuParams]].
        * @param {MuiEvent<{}>} event The event object.
        * @param {GridCallbackDetails} details Additional details for this callback.
        */
-      onMenuOpen?: GridEventListener<'menuOpen'>;
+      onMenuOpen?: GridEventListener<'menuOpen', Api>;
       /**
-       * Callback fired when the menu is closed.
+       * Callback fired when a grid menu is closed.
+       * This includes the column menu, the actions cell menu, and the toolbar menus.
        * @param {GridMenuParams} params With all properties from [[GridMenuParams]].
        * @param {MuiEvent<{}>} event The event object.
        * @param {GridCallbackDetails} details Additional details for this callback.
        */
-      onMenuClose?: GridEventListener<'menuClose'>;
+      onMenuClose?: GridEventListener<'menuClose', Api>;
       /**
        * Controls the modes of the cells.
        */
@@ -18416,7 +18518,7 @@ declare module "@mui/x-data-grid" {
        * @param {GridCellModesModel} cellModesModel Object containing which cells are in "edit" mode.
        * @param {GridCallbackDetails} details Additional details for this callback.
        */
-      onCellModesModelChange?: (cellModesModel: GridCellModesModel, details: GridCallbackDetails) => void;
+      onCellModesModelChange?: (cellModesModel: GridCellModesModel, details: GridCallbackDetails<any, Api>) => void;
       /**
        * Controls the modes of the rows.
        */
@@ -18426,7 +18528,7 @@ declare module "@mui/x-data-grid" {
        * @param {GridRowModesModel} rowModesModel Object containing which rows are in "edit" mode.
        * @param {GridCallbackDetails} details Additional details for this callback.
        */
-      onRowModesModelChange?: (rowModesModel: GridRowModesModel, details: GridCallbackDetails) => void;
+      onRowModesModelChange?: (rowModesModel: GridRowModesModel, details: GridCallbackDetails<any, Api>) => void;
       /**
        * Set the filter model of the Data Grid.
        */
@@ -18436,7 +18538,7 @@ declare module "@mui/x-data-grid" {
        * @param {GridFilterModel} model With all properties from [[GridFilterModel]].
        * @param {GridCallbackDetails} details Additional details for this callback.
        */
-      onFilterModelChange?: (model: GridFilterModel, details: GridCallbackDetails<'filter'>) => void;
+      onFilterModelChange?: (model: GridFilterModel, details: GridCallbackDetails<'filter', Api>) => void;
       /**
        * Sets the row selection model of the Data Grid.
        */
@@ -18446,7 +18548,7 @@ declare module "@mui/x-data-grid" {
        * @param {GridRowSelectionModel} rowSelectionModel With all the row ids [[GridSelectionModel]].
        * @param {GridCallbackDetails} details Additional details for this callback.
        */
-      onRowSelectionModelChange?: (rowSelectionModel: GridRowSelectionModel, details: GridCallbackDetails) => void;
+      onRowSelectionModelChange?: (rowSelectionModel: GridRowSelectionModel, details: GridCallbackDetails<any, Api>) => void;
       /**
        * Set the column visibility model of the Data Grid.
        * If defined, the Data Grid will ignore the `hide` property in [[GridColDef]].
@@ -18457,7 +18559,7 @@ declare module "@mui/x-data-grid" {
        * @param {GridColumnVisibilityModel} model The new model.
        * @param {GridCallbackDetails} details Additional details for this callback.
        */
-      onColumnVisibilityModelChange?: (model: GridColumnVisibilityModel, details: GridCallbackDetails) => void;
+      onColumnVisibilityModelChange?: (model: GridColumnVisibilityModel, details: GridCallbackDetails<any, Api>) => void;
       /**
        * Set the sort model of the Data Grid.
        */
@@ -18467,7 +18569,7 @@ declare module "@mui/x-data-grid" {
        * @param {GridSortModel} model With all properties from [[GridSortModel]].
        * @param {GridCallbackDetails} details Additional details for this callback.
        */
-      onSortModelChange?: (model: GridSortModel, details: GridCallbackDetails) => void;
+      onSortModelChange?: (model: GridSortModel, details: GridCallbackDetails<any, Api>) => void;
       /**
        * The `aria-label` of the Data Grid.
        */
@@ -18521,16 +18623,20 @@ declare module "@mui/x-data-grid" {
        * @param {R} newRow Row object with the new values.
        * @param {R} oldRow Row object with the old values.
        * @param {{ rowId: GridRowId }} params Additional parameters.
-       * @returns {Promise<R> | R} The final values to update the row.
+       * @returns {Promise<R | GridRowModelReplace<R>> | R | GridRowModelReplace<R>} The final values to update the row, or a `{ _action: 'replace', row }` update to store `row` as the new row without merging.
        */
       processRowUpdate?: (newRow: R, oldRow: R, params: {
           rowId: GridRowId;
-      }) => Promise<R> | R;
+      }) => Promise<R | GridRowModelReplace<R>> | R | GridRowModelReplace<R>;
       /**
        * Callback called when `processRowUpdate()` throws an error or rejects.
        * @param {any} error The error thrown.
        */
       onProcessRowUpdateError?: (error: any) => void;
+      /**
+       * The column groups of the header.
+       * @see See {@link https://mui.com/x/react-data-grid/column-groups/ column grouping docs} for more details.
+       */
       columnGroupingModel?: GridColumnGroupingModel;
       /**
        * Sets the height in pixels of the column group headers in the Data Grid.
@@ -18541,25 +18647,34 @@ declare module "@mui/x-data-grid" {
        * Callback called when the data is copied to the clipboard.
        * @param {string} data The data copied to the clipboard.
        */
-      onClipboardCopy?: GridEventListener<'clipboardCopy'>;
+      onClipboardCopy?: GridEventListener<'clipboardCopy', Api>;
       /**
        * The options for autosize when user-initiated.
        */
       autosizeOptions?: GridAutosizeOptions;
+      /**
+       * Definition of the column rendered when the `checkboxSelection` prop is enabled.
+       *
+       * @warning
+       * Be careful when overriding `renderHeader` or `renderCell` in the `checkboxColDef` prop.
+       * The default implementation of these properties includes the logic for selecting all rows and selecting a single row, respectively.
+       * Overriding them without providing the same functionality will break the row selection.
+       */
+      checkboxColDef?: GridCheckboxSelectionColDef<R>;
       /**
        * Callback fired while a column is being resized.
        * @param {GridColumnResizeParams} params With all properties from [[GridColumnResizeParams]].
        * @param {MuiEvent<React.MouseEvent>} event The event object.
        * @param {GridCallbackDetails} details Additional details for this callback.
        */
-      onColumnResize?: GridEventListener<'columnResize'>;
+      onColumnResize?: GridEventListener<'columnResize', Api>;
       /**
        * Callback fired when the width of a column is changed.
        * @param {GridColumnResizeParams} params With all properties from [[GridColumnResizeParams]].
        * @param {MuiEvent<React.MouseEvent>} event The event object.
        * @param {GridCallbackDetails} details Additional details for this callback.
        */
-      onColumnWidthChange?: GridEventListener<'columnWidthChange'>;
+      onColumnWidthChange?: GridEventListener<'columnWidthChange', Api>;
   }
   
   interface DataGridProSharedPropsWithDefaultValue {
@@ -18662,6 +18777,7 @@ declare module "@mui/x-data-grid" {
       columnsManagement: GridColumnsManagementProps & ColumnsManagementPropsOverrides;
       detailPanels: GridDetailPanelsProps & DetailPanelsPropsOverrides;
       filterPanel: GridFilterPanelProps & FilterPanelPropsOverrides;
+      filterFormColumnInput: GridFilterFormColumnInputProps & FilterFormColumnInputPropsOverrides;
       footer: GridFooterContainerProps & FooterPropsOverrides;
       footerRowCount: GridRowCountProps & FooterRowCountOverrides;
       loadingOverlay: GridLoadingOverlayProps & LoadingOverlayPropsOverrides;
@@ -18672,6 +18788,7 @@ declare module "@mui/x-data-grid" {
       panel: GridPanelProps & PanelPropsOverrides;
       pinnedRows: GridPinnedRowsProps & PinnedRowsPropsOverrides;
       row: GridRowProps & RowPropsOverrides;
+      rowCheckbox: GridRowCheckboxProps;
       skeletonCell: GridSkeletonCellProps & SkeletonCellPropsOverrides;
       toolbar: GridToolbarProps & ToolbarPropsOverrides;
       /**
@@ -18761,6 +18878,8 @@ declare module "@mui/x-data-grid" {
       currentFilters: GridFilterItem[];
   }
   
+  export interface FilterFormColumnInputPropsOverrides {}
+  
   export interface FilterPanelPropsOverrides {}
   
   export interface FilterPanelState {
@@ -18837,7 +18956,7 @@ declare module "@mui/x-data-grid" {
   export const getGridDefaultColumnTypes: () => GridColumnTypesRecord;
   
   export const getGridNumericOperators: () => GridFilterOperator<any, number | string | null, any, GridFilterInputValueProps & {
-      type?: "number";
+      type?: 'number';
   }>[];
   
   export const getGridNumericQuickFilterFn: GetApplyQuickFilterFn<any, number | string | null>;
@@ -18896,6 +19015,8 @@ declare module "@mui/x-data-grid" {
   
   export const GRID_EXPERIMENTAL_ENABLED = false;
   
+  export const GRID_LONG_TEXT_COL_DEF: GridColTypeDef<string | null, any>;
+  
   export const GRID_NUMERIC_COL_DEF: GridColTypeDef<number | string | null, string>;
   
   export const GRID_ROOT_GROUP_ID: GridRowId;
@@ -18907,13 +19028,26 @@ declare module "@mui/x-data-grid" {
    */
   export const GRID_STRING_COL_DEF: GridColTypeDef<any, any>;
   
-  export function GridActionsCell<R extends GridValidRowModel = any, V = any, F = V, N extends GridTreeNodeWithRender = GridTreeNodeWithRender>(props: GridActionsCellProps<R, V, F, N>): JSX.Element;
+  export function GridActionsCell<R extends GridValidRowModel = any, V = any, F = V, N extends GridTreeNodeWithRender = GridTreeNodeWithRender>(props: GridActionsCellProps<R, V, F, N>): React_2.JSX.Element;
   
   export namespace GridActionsCell {
       var propTypes: any;
   }
   
-  export const GridActionsCellItem: React_2.ForwardRefExoticComponent<GridActionsCellItemProps> | React_2.ForwardRefExoticComponent<((GridActionsCellItemCommonProps & {
+  export const GridActionsCellItem: React_2.ForwardRefExoticComponent<GridActionsCellItemProps> | React_2.ForwardRefExoticComponent<(Omit<GridActionsCellItemCommonProps & {
+      showInMenu?: false;
+      icon: React_2.ReactElement<any>;
+      label: string;
+  } & Omit<Omit<ButtonProps, "startIcon"> & {
+      label?: string;
+      color?: 'default' | 'inherit' | 'primary';
+      edge?: 'start' | 'end' | false;
+  } & {
+      component?: React_2.ElementType;
+      href?: string;
+      target?: React_2.HTMLAttributeAnchorTarget;
+      rel?: string;
+  } & BaseIconButtonPropsOverrides_2, "component">, "ref"> | GridActionsCellItemCommonProps & {
       showInMenu: true;
       /**
        * If false, the menu will not close when this item is clicked.
@@ -18937,27 +19071,28 @@ declare module "@mui/x-data-grid" {
       selected?: boolean;
       value?: number | string | readonly string[];
       style?: React_2.CSSProperties;
-  } & BaseMenuItemPropsOverrides_2, "component">) | Omit<GridActionsCellItemCommonProps & {
-      showInMenu?: false;
-      icon: React_2.ReactElement<any>;
-      label: string;
-  } & Omit<Omit<ButtonProps, "startIcon"> & {
-      label?: string;
-      color?: "default" | "inherit" | "primary";
-      edge?: "start" | "end" | false;
-  } & BaseIconButtonPropsOverrides_2, "component">, "ref">) & React_2.RefAttributes<HTMLElement>>;
+  } & {
+      component?: React_2.ElementType;
+      href?: string;
+      target?: React_2.HTMLAttributeAnchorTarget;
+      rel?: string;
+  } & BaseMenuItemPropsOverrides_2, "component">) & React_2.RefAttributes<HTMLElement>>;
   
   interface GridActionsCellItemCommonProps {
       icon?: React_2.JSXElementConstructor<GridBaseIconProps> | React_2.ReactNode;
-      /** from https://mui.com/material-ui/api/button-base/#ButtonBase-prop-component */
+      /**
+       * The component used for the root node.
+       * If not set, and `href` is set, the item renders as an anchor tag.
+       * from https://mui.com/material-ui/api/button-base/#ButtonBase-prop-component
+       */
       component?: React_2.ElementType;
   }
   
-  export type GridActionsCellItemProps = GridActionsCellItemCommonProps & (({
+  export type GridActionsCellItemProps = GridActionsCellItemCommonProps & ({
       showInMenu?: false;
       icon: React_2.ReactElement<any>;
       label: string;
-  } & Omit<GridSlotProps['baseIconButton'], 'component'>) | ({
+  } & Omit<GridSlotProps['baseIconButton'], 'component'> | {
       showInMenu: true;
       /**
        * If false, the menu will not close when this item is clicked.
@@ -18966,7 +19101,7 @@ declare module "@mui/x-data-grid" {
       closeMenuOnClick?: boolean;
       closeMenu?: () => void;
       label: React_2.ReactNode;
-  } & Omit<GridSlotProps['baseMenuItem'], 'component'>));
+  } & Omit<GridSlotProps['baseMenuItem'], 'component'>);
   
   interface GridActionsCellProps<R extends GridValidRowModel = any, V = any, F = V, N extends GridTreeNodeWithRender = GridTreeNodeWithRender> extends Omit<GridRenderCellParams<R, V, F, N>, 'api'> {
       api?: GridRenderCellParams['api'];
@@ -19007,7 +19142,6 @@ declare module "@mui/x-data-grid" {
   export interface GridActionsColDef<R extends GridValidRowModel = any, V = any, F = V> extends GridBaseColDef<R, V, F> {
       /**
        * The type of the column.
-       * @default 'actions'
        */
       type: 'actions';
       /**
@@ -19157,6 +19291,11 @@ declare module "@mui/x-data-grid" {
        * The title displayed in the column header cell.
        */
       headerName?: string;
+      /**
+       * If `true`, the cells in this column identify their respective rows and receive the `rowheader` ARIA role.
+       * @default false
+       */
+      rowHeader?: boolean;
       /**
        * The tooltip text shown when the column header name is truncated.
        */
@@ -19405,6 +19544,11 @@ declare module "@mui/x-data-grid" {
        */
       baseMenuItem: React_2.JSXElementConstructor<GridSlotProps['baseMenuItem']>;
       /**
+       * The custom Modal component used in the grid.
+       * @default Modal
+       */
+      baseModal: React_2.JSXElementConstructor<GridSlotProps['baseModal']>;
+      /**
        * The custom TextField component used in the grid.
        * @default TextField
        */
@@ -19429,6 +19573,11 @@ declare module "@mui/x-data-grid" {
        * @default Input
        */
       baseInput: React_2.JSXElementConstructor<GridSlotProps['baseInput']>;
+      /**
+       * The custom Textarea component used in the grid for multiline text editing.
+       * @default InputBase with multiline
+       */
+      baseTextarea: React_2.JSXElementConstructor<GridSlotProps['baseTextarea']>;
       /**
        * The custom ToggleButton component used in the grid.
        * @default ToggleButton
@@ -19522,7 +19671,7 @@ declare module "@mui/x-data-grid" {
       parent: GridRowId;
   }
   
-  export function GridBody(props: GridVirtualScrollerProps): JSX.Element;
+  export function GridBody(props: GridVirtualScrollerProps): React_2.JSX.Element;
   
   export const GridBooleanCell: React_2.MemoExoticComponent<typeof GridBooleanCellRaw>;
   
@@ -19530,18 +19679,14 @@ declare module "@mui/x-data-grid" {
       hideDescendantCount?: boolean;
   }
   
-  function GridBooleanCellRaw(props: GridBooleanCellProps): JSX.Element | null;
-  
-  namespace GridBooleanCellRaw {
-      var propTypes: any;
-  }
+  function GridBooleanCellRaw(props: GridBooleanCellProps): React_2.JSX.Element | null;
   
   type GridBottomContainerProps = React_2.PropsWithChildren;
   
   /**
    * Additional details passed to the callbacks
    */
-  export interface GridCallbackDetails<K extends keyof GridControlledStateReasonLookup = any> {
+  export interface GridCallbackDetails<K extends keyof GridControlledStateReasonLookup = any, Api extends GridApiCommon = GridApiCommon> {
       /**
        * The reason for this callback to have been called.
        */
@@ -19550,6 +19695,15 @@ declare module "@mui/x-data-grid" {
        * GridApi that let you manipulate the grid.
        */
       api: GridApiCommon;
+      /**
+       * A ref to the GridApi that let you manipulate the grid.
+       * Can be used to call selectors without a separate `useGridApiRef`.
+       * @example
+       * onRowSelectionModelChange={(model, details) => {
+       *   const rows = gridRowSelectionIdsSelector(details.apiRef);
+       * }}
+       */
+      apiRef: Readonly<RefObject<Api>>;
   }
   
   export const GridCell: React_2.ForwardRefExoticComponent<GridCellProps> | React_2.ForwardRefExoticComponent<React_2.HTMLAttributes<HTMLDivElement> & {
@@ -19690,6 +19844,7 @@ declare module "@mui/x-data-grid" {
       printableKeyDown = "printableKeyDown",
       deleteKeyDown = "deleteKeyDown",
       pasteKeyDown = "pasteKeyDown",
+      compositionStart = "compositionStart"
   }
   
   /**
@@ -19707,7 +19862,7 @@ declare module "@mui/x-data-grid" {
       escapeKeyDown = "escapeKeyDown",
       enterKeyDown = "enterKeyDown",
       tabKeyDown = "tabKeyDown",
-      shiftTabKeyDown = "shiftTabKeyDown",
+      shiftTabKeyDown = "shiftTabKeyDown"
   }
   
   export interface GridCellEventLookup {
@@ -19761,6 +19916,15 @@ declare module "@mui/x-data-grid" {
           event: React_2.KeyboardEvent<HTMLElement>;
       };
       /**
+       * Fired when an input method editor (IME) starts a composition in the hidden editor of a focused cell.
+       * Requires `experimentalFeatures.imeFastEdit`.
+       * @ignore - do not document.
+       */
+      cellCompositionStart: {
+          params: GridCellParams<any>;
+          event: React_2.CompositionEvent<HTMLElement>;
+      };
+      /**
        * Fired when the dragged cell enters a valid drop target. It's mapped to the `dragend` DOM event.
        * @ignore - do not document.
        */
@@ -19794,16 +19958,16 @@ declare module "@mui/x-data-grid" {
   
   export enum GridCellModes {
       Edit = "edit",
-      View = "view",
+      View = "view"
   }
   
   export type GridCellModesModel = Record<GridRowId, Record<string, GridCellModesModelProps>>;
   
-  type GridCellModesModelProps = ({
+  type GridCellModesModelProps = {
       mode: GridCellModes.View;
-  } & Omit<GridStopCellEditModeParams, 'id' | 'field'>) | ({
+  } & Omit<GridStopCellEditModeParams, 'id' | 'field'> | {
       mode: GridCellModes.Edit;
-  } & Omit<GridStartCellEditModeParams, 'id' | 'field'>);
+  } & Omit<GridStartCellEditModeParams, 'id' | 'field'>;
   
   /**
    * Object passed as parameter in the column [[GridColDef]] cell renderer.
@@ -19892,6 +20056,19 @@ declare module "@mui/x-data-grid" {
       style?: React_2.CSSProperties;
       [x: `data-${string}`]: string;
   };
+  
+  /**
+   * Column Definition interface used for the checkbox selection column.
+   *
+   * @warning
+   * Be careful when overriding `renderHeader` or `renderCell` in the `checkboxColDef` prop.
+   * The default implementation of these properties includes the logic for selecting all rows and selecting a single row, respectively.
+   * Overriding them without providing the same functionality will break the row selection.
+   *
+   * @demos
+   *   - [Row selection](/x/react-data-grid/row-selection/)
+   */
+  type GridCheckboxSelectionColDef<R extends GridValidRowModel = any, V = any, F = V> = Omit<GridColDef<R, V, F>, 'field' | 'type'>;
   
   export const GridCheckCircleIcon: (props: GridBaseIconProps_2) => React.ReactNode;
   
@@ -19989,6 +20166,22 @@ declare module "@mui/x-data-grid" {
        */
       aggregationRowOverlayWrapper: string;
       /**
+       * Styles applied to the A1-notation column-letter adornment in the column header (Premium formulas).
+       */
+      formulaColumnHeaderLetter: string;
+      /**
+       * Styles applied to the `ƒx` badge in the column header of a computed column (Premium computed columns).
+       */
+      computedColumnHeaderBadge: string;
+      /**
+       * Styles applied to the cells of the A1-notation row-number column (Premium formulas).
+       */
+      formulaRowNumberCell: string;
+      /**
+       * Styles applied to the formula bar root element (Premium formulas).
+       */
+      formulaBar: string;
+      /**
        * Styles applied to the root element if `autoHeight={true}`.
        */
       autoHeight: string;
@@ -19996,6 +20189,9 @@ declare module "@mui/x-data-grid" {
        * Styles applied to the root element while it is being autosized.
        */
       autosizing: string;
+      /**
+       * Styles applied to the root element if a side panel is open.
+       */
       withSidePanel: string;
       /**
        * Styles applied to the icon of the boolean cell.
@@ -20005,6 +20201,14 @@ declare module "@mui/x-data-grid" {
        * Styles applied to the cell element if the cell is editable.
        */
       'cell--editable': string;
+      /**
+       * Styles applied to the cell element if the cell belongs to a computed column (Premium computed columns).
+       */
+      'cell--computed': string;
+      /**
+       * Styles applied to the cell element if the formula of its computed column evaluates to an error for the row (Premium computed columns).
+       */
+      'cell--computedError': string;
       /**
        * Styles applied to the cell element if the cell is in edit mode.
        */
@@ -20041,6 +20245,30 @@ declare module "@mui/x-data-grid" {
        * Styles applied to the cell element if it is at the right edge of a cell selection range.
        */
       'cell--rangeRight': string;
+      /**
+       * Styles applied to the cell element when it displays the fill handle.
+       */
+      'cell--withFillHandle': string;
+      /**
+       * Styles applied to the cell element when it is in the fill preview range.
+       */
+      'cell--fillPreview': string;
+      /**
+       * Styles applied to the cell element if it is at the top edge of the fill preview range.
+       */
+      'cell--fillPreviewTop': string;
+      /**
+       * Styles applied to the cell element if it is at the bottom edge of the fill preview range.
+       */
+      'cell--fillPreviewBottom': string;
+      /**
+       * Styles applied to the cell element if it is at the left edge of the fill preview range.
+       */
+      'cell--fillPreviewLeft': string;
+      /**
+       * Styles applied to the cell element if it is at the right edge of the fill preview range.
+       */
+      'cell--fillPreviewRight': string;
       /**
        * Styles applied to the cell element if it is pinned to the left.
        */
@@ -20119,6 +20347,10 @@ declare module "@mui/x-data-grid" {
        */
       'columnHeader--moving': string;
       /**
+       * Styles applied to the column header if a keyboard reorder press would move its column.
+       */
+      'columnHeader--reorderTarget': string;
+      /**
        * Styles applied to the column header if the type of the column is `number`.
        */
       'columnHeader--numeric': string;
@@ -20131,10 +20363,24 @@ declare module "@mui/x-data-grid" {
        */
       'columnHeader--sorted': string;
       /**
+       * Styles applied to the column header if the column is a computed column (Premium computed columns).
+       */
+      'columnHeader--computed': string;
+      /**
+       * Styles applied to the column header if the formula of its computed column is invalid (Premium computed columns).
+       */
+      'columnHeader--computedInvalid': string;
+      /**
        * Styles applied to the column header if the column has a filter applied to it.
        */
       'columnHeader--filtered': string;
+      /**
+       * Styles applied to the column header if it is pinned to the left.
+       */
       'columnHeader--pinnedLeft': string;
+      /**
+       * Styles applied to the column header if it is pinned to the right.
+       */
       'columnHeader--pinnedRight': string;
       /**
        * Styles applied to the last column header element.
@@ -20242,6 +20488,11 @@ declare module "@mui/x-data-grid" {
        */
       columnsManagementEmptyText: string;
       /**
+       * Styles applied to the content filler.
+       * @ignore - do not document.
+       */
+      contentFiller: string;
+      /**
        * Styles applied to the top container.
        */
       'container--top': string;
@@ -20314,6 +20565,11 @@ declare module "@mui/x-data-grid" {
        */
       'filler--pinnedRight': string;
       /**
+       * Styles applied to the horizontal filler element.
+       * @ignore - do not document.
+       */
+      'filler--horizontal': string;
+      /**
        * Styles applied to the root of the filter form component.
        */
       filterForm: string;
@@ -20342,6 +20598,98 @@ declare module "@mui/x-data-grid" {
        */
       editInputCell: string;
       /**
+       * Styles applied to the long text cell root element.
+       */
+      longTextCell: string;
+      /**
+       * Styles applied to the long text cell content element.
+       */
+      longTextCellContent: string;
+      /**
+       * Styles applied to the long text cell expand button.
+       */
+      longTextCellExpandButton: string;
+      /**
+       * Styles applied to the long text cell collapse button.
+       */
+      longTextCellCollapseButton: string;
+      /**
+       * Styles applied to the long text cell popup.
+       */
+      longTextCellPopup: string;
+      /**
+       * Styles applied to the long text cell popper content.
+       */
+      longTextCellPopperContent: string;
+      /**
+       * Styles applied to the edit long text cell root element.
+       */
+      editLongTextCell: string;
+      /**
+       * Styles applied to the edit long text cell value element.
+       */
+      editLongTextCellValue: string;
+      /**
+       * Styles applied to the edit long text cell popup.
+       */
+      editLongTextCellPopup: string;
+      /**
+       * Styles applied to the edit long text cell popper content.
+       */
+      editLongTextCellPopperContent: string;
+      /**
+       * Styles applied to the edit long text cell textarea.
+       */
+      editLongTextCellTextarea: string;
+      /**
+       * Styles applied to the multi-select cell root element.
+       */
+      multiSelectCell: string;
+      /**
+       * Styles applied to each chip in the multi-select cell.
+       */
+      multiSelectCellChip: string;
+      /**
+       * @ignore - do not document.
+       */
+      'multiSelectCellChip--hidden': string;
+      /**
+       * Styles applied to the overflow "+N" chip in the multi-select cell.
+       */
+      multiSelectCellOverflow: string;
+      /**
+       * Styles applied to the multi-select cell expand popup.
+       */
+      multiSelectCellPopup: string;
+      /**
+       * Styles applied to the multi-select cell popper content.
+       */
+      multiSelectCellPopperContent: string;
+      /**
+       * Styles applied to the edit multi-select cell root element.
+       */
+      editMultiSelectCell: string;
+      /**
+       * Styles applied to each chip in the edit multi-select cell.
+       */
+      editMultiSelectCellChip: string;
+      /**
+       * @ignore - do not document.
+       */
+      'editMultiSelectCellChip--hidden': string;
+      /**
+       * Styles applied to the overflow "+N" chip in the edit multi-select cell.
+       */
+      editMultiSelectCellOverflow: string;
+      /**
+       * Styles applied to the edit multi-select cell popup.
+       */
+      editMultiSelectCellPopup: string;
+      /**
+       * Styles applied to the edit multi-select cell popper content.
+       */
+      editMultiSelectCellPopperContent: string;
+      /**
        * Styles applied to the filter icon element.
        */
       filterIcon: string;
@@ -20361,6 +20709,9 @@ declare module "@mui/x-data-grid" {
        * Styles applied to the column header filter row.
        */
       headerFilterRow: string;
+      /**
+       * Styles applied to the element that wraps the main content of the grid.
+       */
       mainContent: string;
       /**
        * Styles applied to the main container element.
@@ -20461,10 +20812,19 @@ declare module "@mui/x-data-grid" {
        */
       'root--disableUserSelection': string;
       /**
+       * Styles applied to the root element while a click on a cell writes a reference into the formula being edited (Premium formulas).
+       */
+      'root--formulaReferencePicking': string;
+      /**
        * Used to fix header outline border radius.
        * @ignore - do not document.
        */
       'root--noToolbar': string;
+      /**
+       * Styles applied to the root element when layout mode is "controlled".
+       * @ignore - do not document.
+       */
+      'virtualizer--layoutControlled': string;
       /**
        * Styles applied to the row element if the row is editable.
        */
@@ -20481,6 +20841,10 @@ declare module "@mui/x-data-grid" {
        * Styles applied to the row element when it is being dragged (entire row).
        */
       'row--beingDragged': string;
+      /**
+       * Styles applied to the row element if a keyboard reorder press would move the row.
+       */
+      'row--reorderTarget': string;
       /**
        * Styles applied to the first visible row element on every page of the grid.
        */
@@ -20663,6 +21027,9 @@ declare module "@mui/x-data-grid" {
        * Styles applied the column header if `showColumnVerticalBorder={true}`.
        */
       'columnHeader--withRightBorder': string;
+      /**
+       * Styles applied to the column header if it has a left border.
+       */
       'columnHeader--withLeftBorder': string;
       /**
        * Styles applied to the root of the grouping column of the tree data.
@@ -20739,6 +21106,10 @@ declare module "@mui/x-data-grid" {
        */
       'pivotPanelField--sorted': string;
       /**
+       * Styles applied to the drag preview of a pivot panel field when it's dragged with touch or pen.
+       */
+      'pivotPanelField--dragging': string;
+      /**
        * Styles applied to the pivot panel header.
        */
       pivotPanelHeader: string;
@@ -20774,6 +21145,54 @@ declare module "@mui/x-data-grid" {
        * Styles applied to the pivot panel switch label.
        */
       pivotPanelSwitchLabel: string;
+      /**
+       * Styles applied to the computed columns panel root element (Premium computed columns).
+       */
+      computedColumnsPanel: string;
+      /**
+       * Styles applied to the computed columns panel header element.
+       */
+      computedColumnsPanelHeader: string;
+      /**
+       * Styles applied to the computed columns panel list view element.
+       */
+      computedColumnsPanelList: string;
+      /**
+       * Styles applied to each item of the computed columns panel list.
+       */
+      computedColumnsPanelListItem: string;
+      /**
+       * Styles applied to the empty state of the computed columns panel list.
+       */
+      computedColumnsPanelEmpty: string;
+      /**
+       * Styles applied to the computed columns panel editor view element.
+       */
+      computedColumnsPanelEditor: string;
+      /**
+       * Styles applied to the field rows of the computed columns panel editor.
+       */
+      computedColumnsPanelField: string;
+      /**
+       * Styles applied to the formula surface of the computed columns panel editor.
+       */
+      computedColumnsPanelFormula: string;
+      /**
+       * Styles applied to the preview element of the computed columns panel editor.
+       */
+      computedColumnsPanelPreview: string;
+      /**
+       * Styles applied to the reference pane (columns and functions to insert) of the computed columns panel editor.
+       */
+      computedColumnsPanelReference: string;
+      /**
+       * Styles applied to the validation block of the computed columns panel editor.
+       */
+      computedColumnsPanelValidation: string;
+      /**
+       * Styles applied to the footer of the computed columns panel editor.
+       */
+      computedColumnsPanelFooter: string;
       /**
        * Styles applied to the prompt root element.
        */
@@ -20833,7 +21252,7 @@ declare module "@mui/x-data-grid" {
    * @demos
    *   - [Column definition](/x/react-data-grid/column-definition/)
    */
-  export type GridColDef<R extends GridValidRowModel = any, V = any, F = V> = GridBaseColDef<R, V, F> | GridActionsColDef<R, V, F> | GridSingleSelectColDef<R, V, F>;
+  export type GridColDef<R extends GridValidRowModel = any, V = any, F = V> = GridBaseColDef<R, V, F> | GridActionsColDef<R, V, F> | GridSingleSelectColDef<R, V, F> | GridMultiSelectColDef<R, V, F>;
   
   export type GridColSpanFn<R extends GridValidRowModel = GridValidRowModel, V = any, F = V> = (value: V, row: R, column: GridColDef<R, V, F>, apiRef: RefObject<GridApiCommunity>) => number | undefined;
   
@@ -20849,9 +21268,9 @@ declare module "@mui/x-data-grid" {
       /**
        * Returns the [[GridColDef]] for the given `field`.
        * @param {string} field The column field.
-       * @returns {{GridStateColDef}} The [[GridStateColDef]].
+       * @returns {GridStateColDef | undefined} The [[GridStateColDef]], or `undefined` if the field is not in the current column set.
        */
-      getColumn: (field: string) => GridStateColDef;
+      getColumn: (field: string) => GridStateColDef | undefined;
       /**
        * Returns an array of [[GridColDef]] containing all the column definitions.
        * @returns {GridStateColDef[]} An array of [[GridStateColDef]].
@@ -20899,9 +21318,10 @@ declare module "@mui/x-data-grid" {
        */
       setColumnWidth: (field: string, width: number) => void;
       /**
-       * Gets the index of a column relative to the columns that are reachable by scroll.
+       * Returns the index position of a column among all columns, including the hidden ones.
        * @param {string} field The column field.
        * @returns {number} The index of the column.
+       * @deprecated Use `getColumnIndex(field, false)` instead.
        */
       getColumnIndexRelativeToVisibleColumns: (field: string) => number;
   }
@@ -20914,7 +21334,7 @@ declare module "@mui/x-data-grid" {
   state: GridStateCommunity;
   } | null>) => GridStateColDef[];
   
-  type GridColumnDimensionProperties = (typeof COLUMNS_DIMENSION_PROPERTIES)[number];
+  type GridColumnDimensionProperties = typeof COLUMNS_DIMENSION_PROPERTIES[number];
   
   export type GridColumnDimensions = { [key in GridColumnDimensionProperties]?: number };
   
@@ -21077,6 +21497,19 @@ declare module "@mui/x-data-grid" {
       [columnField: string]: string[];
   };
   
+  interface GridColumnHeaderAdornmentInternalHook {
+      /**
+       * Returns an optional adornment rendered inside a column header's title
+       * content, at the start, before the title label. Placing it inside the
+       * (non-reversed) title content keeps it on the same side of the title for
+       * both left- and right-aligned headers. Called once per rendered header
+       * cell, so the implementation may use hooks.
+       * @param {string} field The column field.
+       * @returns {React.ReactNode} The adornment node, or `null` for none.
+       */
+      useColumnHeaderAdornment: (field: string) => React_2.ReactNode;
+  }
+  
   /**
    * A function used to process headerClassName params.
    * @param {GridColumnHeaderParams} params The parameters of the column header.
@@ -21234,7 +21667,7 @@ declare module "@mui/x-data-grid" {
       };
   }
   
-  export function GridColumnHeaderFilterIconButton(props: ColumnHeaderFilterIconButtonProps): JSX.Element | null;
+  export function GridColumnHeaderFilterIconButton(props: ColumnHeaderFilterIconButtonProps): React_2.JSX.Element | null;
   
   export namespace GridColumnHeaderFilterIconButton {
       var propTypes: any;
@@ -21249,11 +21682,7 @@ declare module "@mui/x-data-grid" {
   
   export const GridColumnHeaderItem: typeof GridColumnHeaderItem_2;
   
-  function GridColumnHeaderItem_2(props: GridColumnHeaderItemProps): JSX.Element;
-  
-  namespace GridColumnHeaderItem_2 {
-      var propTypes: any;
-  }
+  function GridColumnHeaderItem_2(props: GridColumnHeaderItemProps): React_2.JSX.Element;
   
   interface GridColumnHeaderItemProps {
       colIndex: number;
@@ -21287,7 +21716,7 @@ declare module "@mui/x-data-grid" {
       open,
       target,
       onExited
-  }: GridColumnHeaderMenuProps): JSX.Element | null;
+  }: GridColumnHeaderMenuProps): React_2.JSX.Element | null;
   
   export namespace GridColumnHeaderMenu {
       var propTypes: any;
@@ -21329,32 +21758,26 @@ declare module "@mui/x-data-grid" {
       side?: GridColumnHeaderSeparatorSides;
   }
   
-  function GridColumnHeaderSeparatorRaw(props: GridColumnHeaderSeparatorProps): JSX.Element;
-  
-  namespace GridColumnHeaderSeparatorRaw {
-      var propTypes: any;
-  }
+  function GridColumnHeaderSeparatorRaw(props: GridColumnHeaderSeparatorProps): React_2.JSX.Element;
   
   export enum GridColumnHeaderSeparatorSides {
       Left = "left",
-      Right = "right",
+      Right = "right"
   }
   
   export const GridColumnHeaderSortIcon: React_2.MemoExoticComponent<typeof GridColumnHeaderSortIconRaw>;
   
-  export interface GridColumnHeaderSortIconProps extends GridColumnSortButtonProps {}
-  
-  function GridColumnHeaderSortIconRaw(props: GridColumnHeaderSortIconProps): JSX.Element;
-  
-  namespace GridColumnHeaderSortIconRaw {
-      var propTypes: any;
+  export interface GridColumnHeaderSortIconProps extends Omit<GridColumnSortButtonProps, 'columnName'> {
+      columnName?: string;
   }
+  
+  function GridColumnHeaderSortIconRaw(props: GridColumnHeaderSortIconProps): React_2.JSX.Element;
   
   export interface GridColumnHeadersProps extends React_2.HTMLAttributes<HTMLDivElement>, UseGridColumnHeadersProps {
       ref?: React_2.Ref<HTMLDivElement>;
   }
   
-  export function GridColumnHeaderTitle(props: GridColumnHeaderTitleProps): JSX.Element;
+  export function GridColumnHeaderTitle(props: GridColumnHeaderTitleProps): React_2.JSX.Element;
   
   export namespace GridColumnHeaderTitle {
       var propTypes: any;
@@ -21386,7 +21809,7 @@ declare module "@mui/x-data-grid" {
   state: GridStateCommunity;
   } | null>) => GridColumnLookup;
   
-  export const GridColumnMenu: ForwardRefExoticComponent<GridColumnMenuProps> | ForwardRefExoticComponent<GridColumnMenuProps & RefAttributes<HTMLUListElement>>;
+  export const GridColumnMenu: GridColumnMenuComponent;
   
   /**
    * The column menu API interface that is available in the grid [[apiRef]].
@@ -21408,11 +21831,20 @@ declare module "@mui/x-data-grid" {
       toggleColumnMenu: (field: string) => void;
   }
   
-  export function GridColumnMenuColumnsItem(props: GridColumnMenuItemProps): JSX.Element;
+  export function GridColumnMenuColumnsItem(props: GridColumnMenuItemProps): React_2.JSX.Element;
   
   export namespace GridColumnMenuColumnsItem {
       var propTypes: any;
   }
+  
+  /**
+   * Type for column menu components with static defaultSlots and defaultSlotProps.
+   * Used by GridColumnMenu, GridProColumnMenu, and GridPremiumColumnMenu.
+   */
+  type GridColumnMenuComponent = React_2.ForwardRefExoticComponent<GridColumnMenuProps & React_2.RefAttributes<HTMLUListElement>> & {
+      defaultSlots: GridColumnMenuRootProps['defaultSlots'];
+      defaultSlotProps: GridColumnMenuRootProps['defaultSlotProps'];
+  };
   
   export const GridColumnMenuContainer: React_2.ForwardRefExoticComponent<GridColumnMenuContainerProps> | React_2.ForwardRefExoticComponent<GridColumnMenuContainerProps & React_2.RefAttributes<HTMLUListElement>>;
   
@@ -21424,13 +21856,13 @@ declare module "@mui/x-data-grid" {
       labelledby?: string;
   }
   
-  export function GridColumnMenuFilterItem(props: GridColumnMenuItemProps): JSX.Element | null;
+  export function GridColumnMenuFilterItem(props: GridColumnMenuItemProps): React_2.JSX.Element | null;
   
   export namespace GridColumnMenuFilterItem {
       var propTypes: any;
   }
   
-  export function GridColumnMenuHideItem(props: GridColumnMenuItemProps): JSX.Element | null;
+  export function GridColumnMenuHideItem(props: GridColumnMenuItemProps): React_2.JSX.Element | null;
   
   export namespace GridColumnMenuHideItem {
       var propTypes: any;
@@ -21442,7 +21874,7 @@ declare module "@mui/x-data-grid" {
       [key: string]: any;
   }
   
-  export function GridColumnMenuManageItem(props: GridColumnMenuItemProps): JSX.Element | null;
+  export function GridColumnMenuManageItem(props: GridColumnMenuItemProps): React_2.JSX.Element | null;
   
   export namespace GridColumnMenuManageItem {
       var propTypes: any;
@@ -21496,7 +21928,7 @@ declare module "@mui/x-data-grid" {
       [key: string]: any;
   }
   
-  export function GridColumnMenuSortItem(props: GridColumnMenuItemProps): JSX.Element | null;
+  export function GridColumnMenuSortItem(props: GridColumnMenuItemProps): React_2.JSX.Element | null;
   
   export namespace GridColumnMenuSortItem {
       var propTypes: any;
@@ -21518,11 +21950,11 @@ declare module "@mui/x-data-grid" {
        */
       column: GridColDef;
       /**
-       * The target column index.
+       * The target column index, among all columns, including the hidden ones.
        */
       targetIndex: number;
       /**
-       * The old column index.
+       * The old column index, among all columns, including the hidden ones.
        */
       oldIndex: number;
   }
@@ -21544,10 +21976,13 @@ declare module "@mui/x-data-grid" {
   export interface GridColumnReorderApi {
       /**
        * Moves a column from its original position to the position given by `targetIndexPosition`.
+       * By default, the position counts all columns, including the hidden ones, like `getColumnIndex(field, false)`.
+       * Pass `true` to `useVisibleColumns` to count only the visible columns.
        * @param {string} field The field name
        * @param {number} targetIndexPosition The new position (0-based).
+       * @param {boolean} useVisibleColumns Determines if all columns or the visible ones should be considered. Default is `false`, `true` in v10.
        */
-      setColumnIndex: (field: string, targetIndexPosition: number) => void;
+      setColumnIndex: (field: string, targetIndexPosition: number, useVisibleColumns?: boolean) => void;
   }
   
   /**
@@ -21601,7 +22036,7 @@ declare module "@mui/x-data-grid" {
       dimensions?: Record<string, GridColumnDimensions>;
   }
   
-  export function GridColumnsManagement(props: GridColumnsManagementProps): JSX.Element;
+  export function GridColumnsManagement(props: GridColumnsManagementProps): React_2.JSX.Element;
   
   export namespace GridColumnsManagement {
       var propTypes: any;
@@ -21660,6 +22095,7 @@ declare module "@mui/x-data-grid" {
   
   type GridColumnSortButtonProps = GridSlotProps['baseIconButton'] & {
       field: string;
+      columnName: string;
       direction: GridSortDirection;
       index?: number;
       sortingOrder: readonly GridSortDirection[];
@@ -21735,13 +22171,21 @@ declare module "@mui/x-data-grid" {
       dateTime: 'dateTime';
       boolean: 'boolean';
       singleSelect: 'singleSelect';
+      multiSelect: 'multiSelect';
       actions: 'actions';
       custom: 'custom';
+      longText: 'longText';
   }
   
-  export type GridColumnTypesRecord = Record<GridColType, GridColTypeDef>;
+  export interface GridColumnTypesRecord extends Omit<Record<GridColType, GridColTypeDef>, 'multiSelect'> {}
   
-  interface GridColumnUnsortedIconProps extends GridBaseIconProps {
+  export function GridColumnUnsortedIcon(props: GridColumnUnsortedIconProps): React_2.JSX.Element | null;
+  
+  export namespace GridColumnUnsortedIcon {
+      var propTypes: any;
+  }
+  
+  export interface GridColumnUnsortedIconProps extends GridBaseIconProps {
       sortingOrder: GridSortDirection[];
   }
   
@@ -21775,7 +22219,7 @@ declare module "@mui/x-data-grid" {
       configuration,
       props,
       children
-  }: GridContextProviderProps): JSX.Element;
+  }: GridContextProviderProps): React_2.JSX.Element;
   
   type GridContextProviderProps = {
       privateApiRef: RefObject<GridPrivateApiCommunity>;
@@ -21842,13 +22286,13 @@ declare module "@mui/x-data-grid" {
       rowSelection: 'singleRowSelection' | 'multipleRowsSelection';
   }
   
-  interface GridControlStateItem<State extends GridStateCommunity, Args, E extends keyof GridControlledStateEventLookup> {
+  interface GridControlStateItem<State extends GridStateCommunity, Args, E extends keyof GridControlledStateEventLookup, Api extends GridApiCommon = GridApiCommon> {
       stateId: string;
       propModel?: GridEventLookup[E]['params'];
       stateSelector: OutputSelector<State, Args, GridControlledStateEventLookup[E]['params']> | ((apiRef: RefObject<{
           state: State;
       }>) => GridControlledStateEventLookup[E]['params']);
-      propOnChange?: (model: GridControlledStateEventLookup[E]['params'], details: GridCallbackDetails) => void;
+      propOnChange?: (model: GridControlledStateEventLookup[E]['params'], details: GridCallbackDetails<any, Api>) => void;
       changeEvent: E;
   }
   
@@ -21963,7 +22407,7 @@ declare module "@mui/x-data-grid" {
       exportDataAsCsv: (options?: GridCsvExportOptions) => void;
   }
   
-  export function GridCsvExportMenuItem(props: GridCsvExportMenuItemProps): JSX.Element;
+  export function GridCsvExportMenuItem(props: GridCsvExportMenuItemProps): React_2.JSX.Element;
   
   export namespace GridCsvExportMenuItem {
       var propTypes: any;
@@ -22053,6 +22497,9 @@ declare module "@mui/x-data-grid" {
       getRows(params: GridGetRowsParams): Promise<GridGetRowsResponse>;
       /**
        * This method will be called when the user updates a row.
+       * Resolve with the updated row to merge it into the existing one, or with a
+       * `{ _action: 'replace', row }` update ([[GridRowModelReplace]]) to store `row` as the new row
+       * without merging, which preserves its prototype chain, its `#private` fields and its identity.
        * @param {GridUpdateRowParams} params The parameters required to update the row.
        * @returns {Promise<any>} If resolved (synced on the backend), the grid will update the row and mutate the cache.
        */
@@ -22196,11 +22643,13 @@ declare module "@mui/x-data-grid" {
   
   export type GridDensityState = GridDensity;
   
-  interface GridDetailPanelsProps {
-      virtualScroller: VirtualScrollerCompat;
-  }
+  interface GridDetailPanelsProps {}
   
   export interface GridDimensions extends DimensionsState {
+      /**
+       * Size of all the columns.
+       */
+      columnsTotalWidth: number;
       /**
        * Height of one column header.
        */
@@ -22248,7 +22697,7 @@ declare module "@mui/x-data-grid" {
   
   export const GridDragIcon: (props: GridBaseIconProps_2) => React.ReactNode;
   
-  export function GridEditBooleanCell(props: GridEditBooleanCellProps): JSX.Element;
+  export function GridEditBooleanCell(props: GridEditBooleanCellProps): React_2.JSX.Element;
   
   export namespace GridEditBooleanCell {
       var propTypes: any;
@@ -22259,7 +22708,7 @@ declare module "@mui/x-data-grid" {
        * Callback called when the value is changed by the user.
        * @param {React.ChangeEvent<HTMLInputElement>} event The event source of the callback.
        * @param {boolean} newValue The value that is going to be passed to `apiRef.current.setEditCellValue`.
-       * @returns {Promise<void> | void} A promise to be awaited before calling `apiRef.current.setEditCellValue`
+       * @returns {Promise<void> | void} A promise to be awaited after `apiRef.current.setEditCellValue` is called
        */
       onValueChange?: (event: React_2.ChangeEvent<HTMLInputElement>, newValue: boolean) => Promise<void> | void;
   }
@@ -22309,7 +22758,7 @@ declare module "@mui/x-data-grid" {
       unstable_skipValueParser?: boolean;
   }
   
-  export function GridEditDateCell(props: GridEditDateCellProps): JSX.Element;
+  export function GridEditDateCell(props: GridEditDateCellProps): React_2.JSX.Element;
   
   export namespace GridEditDateCell {
       var propTypes: any;
@@ -22320,7 +22769,7 @@ declare module "@mui/x-data-grid" {
        * Callback called when the value is changed by the user.
        * @param {React.ChangeEvent<HTMLInputElement>} event The event source of the callback.
        * @param {Date | null} newValue The value that is going to be passed to `apiRef.current.setEditCellValue`.
-       * @returns {Promise<void> | void} A promise to be awaited before calling `apiRef.current.setEditCellValue`
+       * @returns {Promise<void> | void} A promise to be awaited after `apiRef.current.setEditCellValue` is called
        */
       onValueChange?: (event: React_2.ChangeEvent<HTMLInputElement>, newValue: Date | null) => Promise<void> | void;
       slotProps?: {
@@ -22391,7 +22840,7 @@ declare module "@mui/x-data-grid" {
        * Callback called when the value is changed by the user.
        * @param {React.ChangeEvent<HTMLInputElement>} event The event source of the callback.
        * @param {Date | null} newValue The value that is going to be passed to `apiRef.current.setEditCellValue`.
-       * @returns {Promise<void> | void} A promise to be awaited before calling `apiRef.current.setEditCellValue`
+       * @returns {Promise<void> | void} A promise to be awaited after `apiRef.current.setEditCellValue` is called
        */
       onValueChange?: (event: React_2.ChangeEvent<HTMLInputElement>, newValue: string) => Promise<void> | void;
       slotProps?: {
@@ -22399,11 +22848,53 @@ declare module "@mui/x-data-grid" {
       };
   }
   
+  export function GridEditLongTextCell(props: GridEditLongTextCellProps): React_2.JSX.Element;
+  
+  export namespace GridEditLongTextCell {
+      var propTypes: any;
+  }
+  
+  export interface GridEditLongTextCellProps extends GridRenderEditCellParams<any, string | null> {
+      debounceMs?: number;
+      /**
+       * Callback called when the value is changed by the user.
+       * @param {React.ChangeEvent<HTMLTextAreaElement>} event The event source of the callback.
+       * @param {string} newValue The value that is going to be passed to `apiRef.current.setEditCellValue`.
+       * @returns {Promise<void> | void} A promise to be awaited after `apiRef.current.setEditCellValue` is called
+       */
+      onValueChange?: (event: React_2.ChangeEvent<HTMLTextAreaElement>, newValue: string) => Promise<void> | void;
+      /**
+       * Props passed to internal components.
+       */
+      slotProps?: {
+          /**
+           * Props passed to the root element.
+           */
+          root?: React_2.HTMLAttributes<HTMLDivElement>;
+          /**
+           * Props passed to the value element.
+           */
+          value?: React_2.HTMLAttributes<HTMLDivElement>;
+          /**
+           * Props passed to the popper element.
+           */
+          popper?: Partial<GridSlotProps['basePopper']>;
+          /**
+           * Props passed to the popper content element.
+           */
+          popperContent?: React_2.HTMLAttributes<HTMLDivElement>;
+          /**
+           * Props passed to the textarea element.
+           */
+          textarea?: Partial<GridSlotProps['baseTextarea']>;
+      };
+  }
+  
   export type GridEditMode = 'cell' | 'row';
   
   export enum GridEditModes {
       Cell = "cell",
-      Row = "row",
+      Row = "row"
   }
   
   export type GridEditRowApi = GridEditingApi;
@@ -22417,7 +22908,7 @@ declare module "@mui/x-data-grid" {
    */
   export const gridEditRowsStateSelector: OutputSelector_2<GridStateCommunity, unknown, GridEditingState_2>;
   
-  export function GridEditSingleSelectCell(props: GridEditSingleSelectCellProps): JSX.Element | null;
+  export function GridEditSingleSelectCell(props: GridEditSingleSelectCellProps): React_2.JSX.Element | null;
   
   export namespace GridEditSingleSelectCell {
       var propTypes: any;
@@ -22428,7 +22919,7 @@ declare module "@mui/x-data-grid" {
        * Callback called when the value is changed by the user.
        * @param {Event<any>} event The event source of the callback.
        * @param {any} newValue The value that is going to be passed to `apiRef.current.setEditCellValue`.
-       * @returns {Promise<void> | void} A promise to be awaited before calling `apiRef.current.setEditCellValue`
+       * @returns {Promise<void> | void} A promise to be awaited after `apiRef.current.setEditCellValue` is called
        */
       onValueChange?: (event: Parameters<NonNullable<GridSlotProps['baseSelect']['onOpen']>>[0], newValue: any) => Promise<void> | void;
       /**
@@ -22437,11 +22928,11 @@ declare module "@mui/x-data-grid" {
       initialOpen?: boolean;
   }
   
-  export type GridEventListener<E extends GridEvents> = (params: GridEventLookup[E] extends {
+  export type GridEventListener<E extends GridEvents, Api extends GridApiCommon = GridApiCommon> = (params: GridEventLookup[E] extends {
       params: any;
   } ? GridEventLookup[E]['params'] : undefined, event: GridEventLookup[E] extends {
       event: MuiBaseEvent;
-  } ? MuiEvent<GridEventLookup[E]['event']> : MuiEvent<{}>, details: GridCallbackDetails) => void;
+  } ? MuiEvent<GridEventLookup[E]['event']> : MuiEvent<{}>, details: GridCallbackDetails<any, Api>) => void;
   
   export interface GridEventLookup extends GridRowEventLookup, GridColumnHeaderEventLookup, GridHeaderFilterEventLookup, GridColumnGroupHeaderEventLookup, GridCellEventLookup, GridControlledStateEventLookup {
       /**
@@ -22534,17 +23025,17 @@ declare module "@mui/x-data-grid" {
       };
       /**
        * Fired when the rows are updated.
-       * @ignore - do not document.
+       * The filtering and sorting of the updated rows run after this event.
        */
       rowsSet: {};
       /**
-       * Fired when the filtered rows are updated
-       * @ignore - do not document.
+       * Fired when the filtered rows are updated.
+       * The event fires after the state update and before the re-render.
        */
       filteredRowsSet: {};
       /**
-       * Fired when the sorted rows are updated
-       * @ignore - do not document
+       * Fired when the sorted rows are updated.
+       * The event fires after the state update and before the re-render.
        */
       sortedRowsSet: {};
       /**
@@ -22588,7 +23079,7 @@ declare module "@mui/x-data-grid" {
        */
       cellEditStart: {
           params: GridCellEditStartParams;
-          event: React_2.MouseEvent<HTMLElement> | React_2.KeyboardEvent<HTMLElement>;
+          event: React_2.MouseEvent<HTMLElement> | React_2.KeyboardEvent<HTMLElement> | React_2.CompositionEvent<HTMLElement>;
       };
       /**
        * Fired when the cell turns back to view mode.
@@ -22602,7 +23093,7 @@ declare module "@mui/x-data-grid" {
        */
       rowEditStart: {
           params: GridRowEditStartParams;
-          event: React_2.MouseEvent<HTMLElement> | React_2.KeyboardEvent<HTMLElement>;
+          event: React_2.MouseEvent<HTMLElement> | React_2.KeyboardEvent<HTMLElement> | React_2.CompositionEvent<HTMLElement>;
       };
       /**
        * Fired when the row turns back to view mode.
@@ -22699,13 +23190,15 @@ declare module "@mui/x-data-grid" {
           params: GridPreferencePanelParams;
       };
       /**
-       * Fired when the menu is opened.
+       * Fired when a grid menu is opened.
+       * This includes the column menu, the actions cell menu, and the toolbar menus.
        */
       menuOpen: {
           params: GridMenuParams;
       };
       /**
-       * Fired when the grid menu is closed.
+       * Fired when a grid menu is closed.
+       * This includes the column menu, the actions cell menu, and the toolbar menus.
        */
       menuClose: {
           params: GridMenuParams;
@@ -22766,6 +23259,23 @@ declare module "@mui/x-data-grid" {
        * Only works if NODE_ENV=test.
        */
       warnIfFocusStateIsNotSynced: boolean;
+      /**
+       * Sets the layout mode of the virtualizer.
+       * - `'uncontrolled'` (default): the browser controls scrolling and the virtualizer
+       *   positions rows using a filler element.
+       * - `'controlled'`: the virtualizer controls scrolling by translating the viewport,
+       *   enabling features such as sticky pinned rows and columns without extra DOM cost.
+       * @default 'uncontrolled'
+       */
+      virtualizerLayoutMode: 'controlled' | 'uncontrolled';
+      /**
+       * If `true`, the focused editable cell renders its edit component before edit mode starts.
+       * Then an input method editor (IME) can compose the first character of Korean, Japanese, or Chinese text.
+       * Only applies to string columns that use the default edit component.
+       * Not available on devices with a coarse primary pointer, such as touch screens.
+       * @default false
+       */
+      imeFastEdit: boolean;
   }
   
   export interface GridExportDisplayOptions {
@@ -22848,7 +23358,7 @@ declare module "@mui/x-data-grid" {
       /**
        * If `false`, the formulas in the cells will not be escaped.
        * It is not recommended to disable this option as it exposes the user to potential CSV injection attacks.
-       * See https://owasp.org/www-community/attacks/CSV_Injection for more information.
+       * See https://community.owasp.org/attacks/CSV_Injection for more information.
        * @default true
        */
       escapeFormulas?: boolean;
@@ -23024,6 +23534,42 @@ declare module "@mui/x-data-grid" {
   
   export const GridFilterForm: React_2.ForwardRefExoticComponent<GridFilterFormProps> | React_2.ForwardRefExoticComponent<GridFilterFormProps & React_2.RefAttributes<HTMLDivElement>>;
   
+  export function GridFilterFormColumnInput(props: GridFilterFormColumnInputProps): React_2.JSX.Element;
+  
+  export namespace GridFilterFormColumnInput {
+      var propTypes: any;
+  }
+  
+  export interface GridFilterFormColumnInputProps {
+      /**
+       * The [[GridFilterItem]] of the filter form.
+       */
+      item: GridFilterItem;
+      /**
+       * The columns that the user can select, already filtered and sorted.
+       */
+      columns: GridStateColDef[];
+      /**
+       * The field of the selected column.
+       * It is `undefined` if the current field is not in `columns`.
+       */
+      value: GridColDef['field'] | undefined;
+      /**
+       * Callback fired when the user selects a column.
+       * @param {GridColDef['field']} field The field of the selected column.
+       */
+      onChange: (field: GridColDef['field']) => void;
+      /**
+       * If `true`, the input is disabled.
+       * @default false
+       */
+      disabled?: boolean;
+      /**
+       * The CSS class of the input.
+       */
+      className?: string;
+  }
+  
   export interface GridFilterFormProps {
       /**
        * The [[GridFilterItem]] representing this form.
@@ -23127,7 +23673,7 @@ declare module "@mui/x-data-grid" {
       filterModel?: GridFilterModel;
   }
   
-  export function GridFilterInputBoolean(props: GridFilterInputBooleanProps): JSX.Element;
+  export function GridFilterInputBoolean(props: GridFilterInputBooleanProps): React_2.JSX.Element;
   
   export namespace GridFilterInputBoolean {
       var propTypes: any;
@@ -23135,7 +23681,7 @@ declare module "@mui/x-data-grid" {
   
   export type GridFilterInputBooleanProps = GridFilterInputValueProps<TextFieldProps>;
   
-  export function GridFilterInputDate(props: GridFilterInputDateProps): JSX.Element;
+  export function GridFilterInputDate(props: GridFilterInputDateProps): React_2.JSX.Element;
   
   export namespace GridFilterInputDate {
       var propTypes: any;
@@ -23145,7 +23691,7 @@ declare module "@mui/x-data-grid" {
       type?: 'date' | 'datetime-local';
   };
   
-  export function GridFilterInputMultipleSingleSelect(props: GridFilterInputMultipleSingleSelectProps): JSX.Element | null;
+  export function GridFilterInputMultipleSingleSelect(props: GridFilterInputMultipleSingleSelectProps): React_2.JSX.Element | null;
   
   export namespace GridFilterInputMultipleSingleSelect {
       var propTypes: any;
@@ -23155,7 +23701,7 @@ declare module "@mui/x-data-grid" {
       type?: 'singleSelect';
   };
   
-  export function GridFilterInputMultipleValue(props: GridFilterInputMultipleValueProps): JSX.Element;
+  export function GridFilterInputMultipleValue(props: GridFilterInputMultipleValueProps): React_2.JSX.Element;
   
   export namespace GridFilterInputMultipleValue {
       var propTypes: any;
@@ -23165,7 +23711,7 @@ declare module "@mui/x-data-grid" {
       type?: 'text' | 'number' | 'date' | 'datetime-local';
   };
   
-  export function GridFilterInputSingleSelect(props: GridFilterInputSingleSelectProps): JSX.Element | null;
+  export function GridFilterInputSingleSelect(props: GridFilterInputSingleSelectProps): React_2.JSX.Element | null;
   
   export namespace GridFilterInputSingleSelect {
       var propTypes: any;
@@ -23181,7 +23727,7 @@ declare module "@mui/x-data-grid" {
       placeholder?: string;
   };
   
-  export function GridFilterInputValue(props: GridTypeFilterInputValueProps): JSX.Element;
+  export function GridFilterInputValue(props: GridTypeFilterInputValueProps): React_2.JSX.Element;
   
   export namespace GridFilterInputValue {
       var propTypes: any;
@@ -23192,6 +23738,10 @@ declare module "@mui/x-data-grid" {
       applyValue: (value: GridFilterItem) => void;
       apiRef: RefObject<Api>;
       inputRef?: React_2.Ref<HTMLElement | null>;
+      /**
+       * A ref allowing to set imperative focus.
+       * @deprecated The grid no longer passes this prop. Header filters focus the input through `inputRef`.
+       */
       focusElementRef?: React_2.Ref<any>;
       headerFilterMenu?: React_2.ReactNode;
       clearButton?: React_2.ReactNode | null;
@@ -23205,6 +23755,11 @@ declare module "@mui/x-data-grid" {
       tabIndex?: number;
       disabled?: boolean;
       className?: string;
+      /**
+       * If `true`, filter value changes are applied immediately without debouncing.
+       * @default false
+       */
+      disableDebounce?: boolean;
       slotProps?: {
           root: T;
       };
@@ -23234,7 +23789,7 @@ declare module "@mui/x-data-grid" {
        * The name of the operator we want to apply.
        * A custom operator is supported by providing any string value.
        */
-      operator: 'contains' | 'doesNotContain' | 'equals' | 'doesNotEqual' | 'startsWith' | 'endsWith' | '=' | '!=' | '>' | '>=' | '<' | '<=' | 'is' | 'not' | 'after' | 'onOrAfter' | 'before' | 'onOrBefore' | 'isEmpty' | 'isNotEmpty' | 'isAnyOf' | (string & {});
+      operator: 'contains' | 'doesNotContain' | 'equals' | 'doesNotEqual' | 'startsWith' | 'endsWith' | '=' | '!=' | '>' | '>=' | '<' | '<=' | 'is' | 'not' | 'after' | 'onOrAfter' | 'before' | 'onOrBefore' | 'isEmpty' | 'isNotEmpty' | 'isAnyOf' | string & {};
   }
   
   type GridFilterItemResult = {
@@ -23336,7 +23891,33 @@ declare module "@mui/x-data-grid" {
   
   export const GridFilterPanel: React_2.ForwardRefExoticComponent<GridFilterPanelProps> | React_2.ForwardRefExoticComponent<GridFilterPanelProps & React_2.RefAttributes<HTMLDivElement>>;
   
-  interface GridFilterPanelProps extends Pick<GridFilterFormProps, 'logicOperators' | 'columnsSort'> {
+  export const GridFilterPanelBase: React_2.ForwardRefExoticComponent<GridFilterPanelBaseProps> | React_2.ForwardRefExoticComponent<GridFilterPanelBaseProps & React_2.RefAttributes<HTMLDivElement>>;
+  
+  export interface GridFilterPanelBaseProps extends GridFilterPanelProps {
+      /**
+       * If `true`, filter value changes are applied immediately without debouncing.
+       * @default true
+       */
+      disableDebounce?: boolean;
+      /**
+       * The filter model edited by the panel.
+       */
+      filterModel: GridFilterModel;
+      /**
+       * Callback fired when the filter model is changed through the panel.
+       * @param {GridFilterModel} model The new filter model.
+       * @param {GridControlledStateReasonLookup['filter']} reason The reason for the model to have changed.
+       */
+      onFilterModelChange: (model: GridFilterModel, reason?: GridControlledStateReasonLookup['filter']) => void;
+      /**
+       * Callback fired when the panel requests to be closed, e.g. after the last filter is removed.
+       * In `GridFilterPanel` it hides the grid filter panel; for standalone usage it is a no-op
+       * unless provided.
+       */
+      onClose?: () => void;
+  }
+  
+  export interface GridFilterPanelProps extends Pick<GridFilterFormProps, 'logicOperators' | 'columnsSort'> {
       /**
        * The system prop that allows defining system overrides as well as additional CSS styles.
        */
@@ -23515,6 +24096,12 @@ declare module "@mui/x-data-grid" {
        * @default true
        */
       keepChildrenExpanded?: boolean;
+      /**
+       * If `false`, the loading indicator for children will not be shown during the fetch.
+       * Useful for background revalidation where loading indicators should be suppressed.
+       * @default true
+       */
+      showChildrenLoading?: boolean;
   }
   
   export interface GridGetRowsParams {
@@ -23574,7 +24161,7 @@ declare module "@mui/x-data-grid" {
   state: GridStateCommunity;
   } | null>) => boolean;
   
-  export function GridHeader(): JSX.Element;
+  export function GridHeader(): React_2.JSX.Element;
   
   export const GridHeaderCheckbox: React_2.ForwardRefExoticComponent<GridColumnHeaderParams<GridValidRowModel_2, any, any>> | React_2.ForwardRefExoticComponent<GridColumnHeaderParams<GridValidRowModel_2, any, any> & React_2.RefAttributes<HTMLButtonElement>>;
   
@@ -23870,6 +24457,24 @@ declare module "@mui/x-data-grid" {
        * @default GridCheckIcon
        */
       menuItemCheckIcon: React_2.JSXElementConstructor<IconProps>;
+      /**
+       * Icon displayed on the long text cell to expand the content.
+       * @default GridLongTextCellExpandIcon
+       */
+      longTextCellExpandIcon: React_2.JSXElementConstructor<IconProps>;
+      /**
+       * Icon displayed on the long text cell popup to collapse the content.
+       * @default GridLongTextCellCollapseIcon
+       */
+      longTextCellCollapseIcon: React_2.JSXElementConstructor<IconProps>;
+  }
+  
+  interface GridInfiniteLoaderPrivateApi {
+      getInfiniteLoadingTriggerElement?: ({
+          lastRowId
+      }: {
+          lastRowId: string | number;
+      }) => React.ReactNode;
   }
   
   /**
@@ -23893,7 +24498,7 @@ declare module "@mui/x-data-grid" {
       };
   }
   
-  interface GridInternalHook<Api, Props> extends GridAriaAttributesInternalHook, GridRowAriaAttributesInternalHook, GridCellEditableInternalHook<Api, Props>, GridAggregationInternalHooks<Api, Props>, GridRowsOverridableMethodsInternalHook<Api, Props>, GridParamsOverridableMethodsInternalHook<Api> {
+  interface GridInternalHook<Api, Props> extends GridAriaAttributesInternalHook, GridRowAriaAttributesInternalHook, GridCellEditableInternalHook<Api, Props>, GridAggregationInternalHooks<Api, Props>, GridColumnHeaderAdornmentInternalHook, GridKeyboardReorderInternalHooks, GridRowsOverridableMethodsInternalHook<Api, Props>, GridParamsOverridableMethodsInternalHook<Api> {
       useCSSVariables: () => {
           id: string;
           variables: GridCSSVariablesInterface;
@@ -23901,6 +24506,62 @@ declare module "@mui/x-data-grid" {
   }
   
   export const GridKeyboardArrowRight: (props: GridBaseIconProps_2) => React.ReactNode;
+  
+  /**
+   * The description of the keys that move a row or a column, for the cell that holds the tab stop.
+   */
+  interface GridKeyboardReorderCellDescription {
+      /**
+       * The field of the cell that gets the description.
+       */
+      field: string;
+      /**
+       * The ids of the description nodes, separated by spaces.
+       */
+      describedBy: string;
+  }
+  
+  interface GridKeyboardReorderInternalHooks {
+      /**
+       * Returns whether a keyboard reorder press would move the row, to mark it.
+       * Called once per rendered row, so the implementation may use hooks.
+       * @param {GridRowId} rowId The row id.
+       * @returns {boolean} `true` when the row is marked.
+       */
+      useIsRowKeyboardReorderTarget: (rowId: GridRowId) => boolean;
+      /**
+       * Returns whether a keyboard reorder press would move the column, to mark its header.
+       * Called once per rendered column header, so the implementation may use hooks.
+       * @param {string} field The column field.
+       * @returns {boolean} `true` when the header is marked.
+       */
+      useIsColumnKeyboardReorderTarget: (field: string) => boolean;
+      /**
+       * Returns the description of the reorder keys for a cell of the row, for screen readers.
+       * Called once per rendered row, so the implementation may use hooks.
+       * @param {GridRowId} rowId The row id.
+       * @returns {GridKeyboardReorderCellDescription | null} The cell and its description, or `null` when no cell of the row gets one.
+       */
+      useKeyboardReorderCellDescription: (rowId: GridRowId) => GridKeyboardReorderCellDescription | null;
+      /**
+       * Returns the `aria-describedby` of a column header, to describe the reorder keys to screen readers.
+       * Called once per rendered column header, so the implementation may use hooks.
+       * @param {string} field The column field.
+       * @returns {string | undefined} The id of the description node, or `undefined` when the header has none.
+       */
+      useKeyboardReorderColumnHeaderDescribedBy: (field: string) => string | undefined;
+  }
+  
+  /**
+   * Whether the user is using the keyboard in the grid.
+   */
+  interface GridKeyboardUseState {
+      /**
+       * On after a key press in the grid, off after a pointer down in the grid.
+       * Features use it to show keyboard-only hints, like `:focus-visible` does for the focus ring.
+       */
+      active: boolean;
+  }
   
   /**
    * Value that can be used as a key for grouping rows
@@ -23944,9 +24605,21 @@ declare module "@mui/x-data-grid" {
    */
   export const gridListViewSelector: OutputSelector_2<GridStateCommunity, unknown, boolean>;
   
-  type GridListViewState = (GridListViewColDef & {
+  type GridListViewState = GridListViewColDef & {
       computedWidth: number;
-  }) | undefined;
+  } | undefined;
+  
+  interface GridLiveRegionPrivateApi {
+      /**
+       * The live region element, rendered once in the root.
+       */
+      liveRegionRef: React.RefObject<HTMLDivElement | null>;
+      /**
+       * Announces a message to screen readers through the live region.
+       * @param {string} message The message to announce.
+       */
+      announce: (message: string) => void;
+  }
   
   export const GridLoadIcon: (props: GridBaseIconProps_2) => React.ReactNode;
   
@@ -24001,6 +24674,74 @@ declare module "@mui/x-data-grid" {
       toolbarPivot: string;
       toolbarCharts: string;
       toolbarAssistant: React_2.ReactNode;
+      formulaBarLabel: string;
+      formulaBarInputLabel: string;
+      formulaBarAddressLabel: string;
+      columnMenuAddComputedColumn: string;
+      columnMenuEditComputedColumn: string;
+      columnMenuViewComputedColumn: string;
+      columnMenuRemoveComputedColumn: string;
+      toolbarComputedColumns: string;
+      computedColumnsPanelTitle: string;
+      computedColumnsPanelCloseButton: string;
+      computedColumnsPanelBackButton: string;
+      computedColumnsPanelEmpty: string;
+      computedColumnsPanelAddButton: string;
+      computedColumnsPanelItemMenuLabel: string;
+      computedColumnsPanelItemReadOnlyLabel: string;
+      computedColumnEditorNewTitle: string;
+      computedColumnEditorEditTitle: string;
+      computedColumnEditorViewTitle: string;
+      computedColumnReadOnlyHint: string;
+      computedColumnNameLabel: string;
+      computedColumnFieldLabel: string;
+      computedColumnFormulaLabel: string;
+      computedColumnTypeLabel: string;
+      computedColumnTypeNumber: string;
+      computedColumnTypeString: string;
+      computedColumnTypeBoolean: string;
+      computedColumnTypeDate: string;
+      computedColumnTypeDateTime: string;
+      computedColumnFormatLabel: string;
+      computedColumnFormatStyleDecimal: string;
+      computedColumnFormatStylePercent: string;
+      computedColumnFormatStyleCurrency: string;
+      computedColumnFormatCurrencyLabel: string;
+      computedColumnFormatDecimalsLabel: string;
+      computedColumnFormatGroupingLabel: string;
+      computedColumnPreviewLabel: string;
+      computedColumnPreviewRow: (rowIndex: number) => string;
+      computedColumnPreviewNoRows: string;
+      computedColumnReferenceTitle: string;
+      computedColumnReferenceColumns: string;
+      computedColumnReferenceFunctions: string;
+      computedColumnReferenceSearchPlaceholder: string;
+      computedColumnReferenceNoResults: string;
+      computedColumnApplyButton: string;
+      computedColumnAddButton: string;
+      computedColumnCancelButton: string;
+      computedColumnCloseButton: string;
+      computedColumnDeleteButton: string;
+      computedColumnHeaderLabel: string;
+      computedColumnHeaderInvalidLabel: string;
+      computedColumnErrorNameRequired: string;
+      computedColumnErrorFieldRequired: string;
+      computedColumnErrorFieldInvalid: string;
+      computedColumnErrorFieldExists: (field: string) => string;
+      computedColumnErrorFieldA1Like: string;
+      computedColumnErrorFormulaRequired: string;
+      computedColumnErrorParse: (message: string) => string;
+      computedColumnErrorUnknownFunction: (name: string) => string;
+      computedColumnErrorUnsupportedReference: string;
+      computedColumnErrorUnknownField: (field: string) => string;
+      computedColumnErrorSelfReference: string;
+      computedColumnErrorCycle: (path: string) => string;
+      computedCellErrorDivByZero: string;
+      computedCellErrorValue: string;
+      computedCellErrorRef: string;
+      computedCellErrorName: string;
+      computedCellErrorCycle: string;
+      computedCellErrorGeneric: string;
       columnsManagementSearchTitle: string;
       columnsManagementNoColumns: string;
       columnsManagementShowHideAllText: string;
@@ -24013,7 +24754,7 @@ declare module "@mui/x-data-grid" {
       filterPanelOperator: React_2.ReactNode;
       filterPanelOperatorAnd: React_2.ReactNode;
       filterPanelOperatorOr: React_2.ReactNode;
-      filterPanelColumns: React_2.ReactNode;
+      filterPanelColumn: React_2.ReactNode;
       filterPanelInputLabel: string;
       filterPanelInputPlaceholder: string;
       filterOperatorContains: string;
@@ -24076,9 +24817,11 @@ declare module "@mui/x-data-grid" {
       columnHeaderFiltersTooltipActive: (count: number) => React_2.ReactNode;
       columnHeaderFiltersLabel: string;
       columnHeaderSortIconLabel: string;
-      footerRowSelected: (count: number) => React_2.ReactNode;
+      columnHeaderSortIconAriaLabel: (columnName: string, direction: GridSortDirection) => string;
+      formatNumber: (value: number) => string;
+      footerRowSelected: (count: number, formatNumber?: (value: number) => string) => React_2.ReactNode;
       footerTotalRows: React_2.ReactNode;
-      footerTotalVisibleRows: (visibleCount: number, totalCount: number) => React_2.ReactNode;
+      footerTotalVisibleRows: (visibleCount: number, totalCount: number, formatNumber?: (value: number) => string) => React_2.ReactNode;
       checkboxSelectionHeaderName: string;
       checkboxSelectionSelectAllRows: string;
       checkboxSelectionUnselectAllRows: string;
@@ -24086,6 +24829,9 @@ declare module "@mui/x-data-grid" {
       checkboxSelectionUnselectRow: string;
       booleanCellTrueLabel: string;
       booleanCellFalseLabel: string;
+      emptyCellLabel: string;
+      longTextCellExpandLabel: string;
+      longTextCellCollapseLabel: string;
       actionsCellMore: string;
       pinToLeft: string;
       pinToRight: string;
@@ -24100,6 +24846,35 @@ declare module "@mui/x-data-grid" {
       expandDetailPanel: string;
       collapseDetailPanel: string;
       rowReorderingHeaderName: string;
+      rowReorderingAnnouncementMoved: (params: {
+          position: number;
+          total: number;
+          rowId: GridRowId;
+      }) => string;
+      rowReorderingAnnouncementEdge: (params: {
+          direction: 'up' | 'down';
+      }) => string;
+      rowReorderingAnnouncementSorted: () => string;
+      rowReorderingAnnouncementInvalid: () => string;
+      rowReorderingAnnouncementDisabled: () => string;
+      rowReorderingKeyboardDescription: (params: {
+          modifierKey: 'Alt' | 'Option';
+      }) => string;
+      columnReorderingAnnouncementMoved: (params: {
+          columnName: string;
+          position: number;
+          total: number;
+      }) => string;
+      columnReorderingAnnouncementEdge: (params: {
+          columnName: string;
+          direction: 'left' | 'right';
+      }) => string;
+      columnReorderingAnnouncementDisabled: (params: {
+          columnName: string;
+      }) => string;
+      columnReorderingKeyboardDescription: (params: {
+          modifierKey: 'Alt' | 'Option';
+      }) => string;
       aggregationMenuItemHeader: string;
       aggregationFunctionLabelNone: string;
       aggregationFunctionLabelSum: string;
@@ -24113,6 +24888,7 @@ declare module "@mui/x-data-grid" {
           to: number;
           count: number;
           estimated: number | undefined;
+          formatNumber?: (value: number) => string;
       }) => string;
       paginationItemAriaLabel: (type: 'first' | 'last' | 'previous' | 'next') => string;
       pivotToggleLabel: string;
@@ -24178,8 +24954,8 @@ declare module "@mui/x-data-grid" {
       promptChangeGroupDescription: (column: string) => string;
       promptChangeAggregationLabel: (column: string, aggregation: string) => string;
       promptChangeAggregationDescription: (column: string, aggregation: string) => string;
-      promptChangeFilterLabel: (column: string, operator: string, value: string) => string;
-      promptChangeFilterDescription: (column: string, operator: string, value: string) => string;
+      promptChangeFilterLabel: (column: string, operator: string, value: string, operatorValue?: string) => string;
+      promptChangeFilterDescription: (column: string, operator: string, value: string, operatorValue?: string) => string;
       promptChangeSortDescription: (column: string, direction: string) => string;
       promptChangePivotEnableLabel: string;
       promptChangePivotEnableDescription: string;
@@ -24224,10 +25000,60 @@ declare module "@mui/x-data-grid" {
   
   export enum GridLogicOperator {
       And = "and",
-      Or = "or",
+      Or = "or"
   }
   
-  export function GridMenu(props: GridMenuProps): JSX.Element;
+  export function GridLongTextCell<V extends React_2.ReactNode = string | null>(props: GridLongTextCellProps<V>): React_2.JSX.Element;
+  
+  export namespace GridLongTextCell {
+      var propTypes: any;
+  }
+  
+  export const GridLongTextCellCollapseIcon: (props: GridBaseIconProps_2) => React.ReactNode;
+  
+  export const GridLongTextCellExpandIcon: (props: GridBaseIconProps_2) => React.ReactNode;
+  
+  export interface GridLongTextCellProps<V extends React_2.ReactNode = string | null> extends GridRenderCellParams<any, V, React_2.ReactNode> {
+      /**
+       * A function to customize the content rendered in the popup.
+       * @param {V} value The cell value.
+       * @returns {React.ReactNode} The content to render in the popup.
+       */
+      renderContent?: (value: GridLongTextCellValue<V>) => React_2.ReactNode;
+      /**
+       * Props passed to internal components.
+       */
+      slotProps?: {
+          /**
+           * Props passed to the root element.
+           */
+          root?: React_2.HTMLAttributes<HTMLDivElement>;
+          /**
+           * Props passed to the content element.
+           */
+          content?: React_2.HTMLAttributes<HTMLDivElement>;
+          /**
+           * Props passed to the expand button element.
+           */
+          expandButton?: React_2.ButtonHTMLAttributes<HTMLButtonElement>;
+          /**
+           * Props passed to the collapse button element.
+           */
+          collapseButton?: React_2.ButtonHTMLAttributes<HTMLButtonElement>;
+          /**
+           * Props passed to the popper element.
+           */
+          popper?: Partial<GridSlotProps['basePopper']>;
+          /**
+           * Props passed to the popper content element.
+           */
+          popperContent?: React_2.HTMLAttributes<HTMLDivElement>;
+      };
+  }
+  
+  type GridLongTextCellValue<V> = 0 extends 1 & V ? string | null : V;
+  
+  export function GridMenu(props: GridMenuProps): React_2.JSX.Element;
   
   export namespace GridMenu {
       var propTypes: any;
@@ -24252,6 +25078,41 @@ declare module "@mui/x-data-grid" {
   
   export const GridMoreVertIcon: (props: GridBaseIconProps_2) => React.ReactNode;
   
+  /**
+   * Column Definition interface used for columns with the `multiSelect` type.
+   * @demos
+   *   - [Special column properties](/x/react-data-grid/column-definition/#special-properties)
+   */
+  export interface GridMultiSelectColDef<R extends GridValidRowModel = any, V = (string | number)[], F = string> extends GridBaseColDef<R, V, F> {
+      /**
+       * The type of the column.
+       */
+      type: 'multiSelect';
+      /**
+       * To be used in combination with `type: 'multiSelect'`. This is an array (or a function returning an array) of the possible cell values and labels.
+       */
+      valueOptions?: Array<ValueOptions> | ((params: GridValueOptionsParams<R>) => Array<ValueOptions>);
+      /**
+       * Used to determine the label displayed for a given value option.
+       * @param {ValueOptions} value The current value option.
+       * @returns {string} The text to be displayed.
+       * @default {defaultGetOptionLabel}
+       */
+      getOptionLabel: (value: ValueOptions) => string;
+      /**
+       * Used to determine the value used for a value option.
+       * @param {ValueOptions} value The current value option.
+       * @returns {string | number} The value to be used.
+       * @default {defaultGetOptionValue}
+       */
+      getOptionValue: (value: ValueOptions) => string | number;
+      /**
+       * The separator used to join array values for display and export.
+       * @default ','
+       */
+      separator?: string;
+  }
+  
   export interface GridMultiSelectionApi {
       /**
        * Change the selection state of multiple rows.
@@ -24273,6 +25134,9 @@ declare module "@mui/x-data-grid" {
           endId: GridRowId;
       }, isSelected?: boolean, resetSelection?: boolean) => void;
   }
+  
+  /** Returns `null` when both values are non-nil. */
+  export const gridNilComparator: (v1: any, v2: any) => number | null;
   
   export const GridNoColumnsOverlay: ForwardRefExoticComponent<GridOverlayProps> | ForwardRefExoticComponent<HTMLAttributes<HTMLDivElement> & {
   sx?: SxProps_2<Theme_2>;
@@ -24332,7 +25196,7 @@ declare module "@mui/x-data-grid" {
   state: GridStateCommunity;
   } | null>) => GridRowId[];
   
-  export function GridPagination(): JSX.Element;
+  export function GridPagination(): React_2.JSX.Element;
   
   export namespace GridPagination {
       var propTypes: any;
@@ -24480,7 +25344,7 @@ declare module "@mui/x-data-grid" {
   
   export function GridPanelContent(props: React_2.HTMLAttributes<HTMLDivElement> & {
       sx?: SxProps_2<Theme_2>;
-  }): JSX.Element;
+  }): React_2.JSX.Element;
   
   export namespace GridPanelContent {
       var propTypes: any;
@@ -24488,15 +25352,18 @@ declare module "@mui/x-data-grid" {
   
   export function GridPanelFooter(props: React_2.HTMLAttributes<HTMLDivElement> & {
       sx?: SxProps<Theme>;
-  }): JSX.Element;
+  }): React_2.JSX.Element;
   
   export namespace GridPanelFooter {
       var propTypes: any;
   }
   
+  /**
+   * @deprecated This component is not used internally and will be removed in a future major release.
+   */
   export function GridPanelHeader(props: React_2.HTMLAttributes<HTMLDivElement> & {
       sx?: SxProps_2<Theme_2>;
-  }): JSX.Element;
+  }): React_2.JSX.Element;
   
   export namespace GridPanelHeader {
       var propTypes: any;
@@ -24641,7 +25508,7 @@ declare module "@mui/x-data-grid" {
   
   export enum GridPinnedColumnPosition {
       LEFT = "left",
-      RIGHT = "right",
+      RIGHT = "right"
   }
   
   export interface GridPinnedColumns {
@@ -24659,7 +25526,6 @@ declare module "@mui/x-data-grid" {
   
   interface GridPinnedRowsProps {
       position: 'top' | 'bottom';
-      virtualScroller: VirtualScrollerCompat;
   }
   
   interface GridPinnedRowsState {
@@ -24826,7 +25692,7 @@ declare module "@mui/x-data-grid" {
        } ? [P, T['value'], T['context']] : [P, T['value']];
   
        interface GridPivotingPrivateApiCommunity {
-           updateNonPivotRows: (rows: readonly GridRowModelUpdate_2[], keepPreviousRows?: boolean) => void;
+           updateNonPivotRows: (rows: ReadonlyArray<GridRowModelUpdate_2 | GridRowModelReplace_2>, keepPreviousRows?: boolean) => void;
            updateNonPivotColumns: (columns: readonly GridColDef[], keepPreviousColumns?: boolean) => void;
        }
   
@@ -24834,7 +25700,7 @@ declare module "@mui/x-data-grid" {
            children
        }: {
            children: React_2.ReactNode;
-       }): JSX.Element;
+       }): React_2.JSX.Element;
   
        export type GridPreferencePanelInitialState = GridPreferencePanelState;
   
@@ -24857,7 +25723,7 @@ declare module "@mui/x-data-grid" {
        export enum GridPreferencePanelsValue {
            filters = "filters",
            columns = "columns",
-           aiAssistant = "aiAssistant",
+           aiAssistant = "aiAssistant"
        }
   
        /**
@@ -24911,11 +25777,12 @@ declare module "@mui/x-data-grid" {
            /**
             * Print the grid's data.
             * @param {GridPrintExportOptions} options The options to apply on the export.
+            * @returns {Promise<void>} A promise that resolves once the print dialog has been shown, which in most browsers means once it's closed, and rejects if the print fails, for example when `onStylesheetError` stops it.
             */
-           exportDataAsPrint: (options?: GridPrintExportOptions) => void;
+           exportDataAsPrint: (options?: GridPrintExportOptions) => Promise<void>;
        }
   
-       export function GridPrintExportMenuItem(props: GridPrintExportMenuItemProps): JSX.Element;
+       export function GridPrintExportMenuItem(props: GridPrintExportMenuItemProps): React_2.JSX.Element;
   
        export namespace GridPrintExportMenuItem {
            var propTypes: any;
@@ -24956,6 +25823,18 @@ declare module "@mui/x-data-grid" {
             */
            copyStyles?: boolean;
            /**
+            * Callback function that is called when a stylesheet, or a stylesheet it imports, fails to load in the print window,
+            * for example if a request fails or a Content Security Policy blocks it.
+            * Return or resolve to `false` to cancel the export without an error.
+            * Throw or reject to make the export fail with that error.
+            * Return anything else to continue the export, so the result may be missing some styles.
+            * If not provided, the export continues and the failure is logged as a warning in development.
+            * @param {HTMLLinkElement} element The stylesheet link element that failed to load, or whose import failed to load.
+            * @param {StylesheetErrorReason} reason `'content-security-policy'` if the Content Security Policy blocked the stylesheet, `'load-error'` if the request failed or a stylesheet it imports failed to load.
+            * @returns {Promise<boolean | void> | boolean | void} `false` to cancel the export. If a promise is returned, the export waits for it to settle before proceeding.
+            */
+           onStylesheetError?: (element: HTMLLinkElement, reason: StylesheetErrorReason) => Promise<boolean | void> | boolean | void;
+           /**
             * One or more classes passed to the print window.
             */
            bodyClassName?: string;
@@ -24977,7 +25856,7 @@ declare module "@mui/x-data-grid" {
   
        interface GridPrivateApiCommunity extends GridApiCommunity, GridPrivateOnlyApiCommon<GridApiCommunity, GridPrivateApiCommunity, DataGridProcessedProps>, GridRowMultiSelectionApi, GridColumnReorderApi, GridRowProApi {}
   
-       interface GridPrivateOnlyApiCommon<Api extends GridApiCommon, PrivateApi extends GridPrivateApiCommon, Props extends DataGridProcessedProps> extends GridCorePrivateApi<Api, PrivateApi, Props>, GridStatePrivateApi<PrivateApi['state']>, GridPipeProcessingPrivateApi, GridStrategyProcessingApi, GridColumnSpanningPrivateApi, GridRowsMetaPrivateApi, GridDimensionsPrivateApi, GridEditingPrivateApi, GridLoggerApi, GridFocusPrivateApi, GridHeaderFilteringPrivateApi, GridVirtualizationPrivateApi, GridRowProPrivateApi, GridParamsPrivateApi, GridPivotingPrivateApiCommunity {
+       interface GridPrivateOnlyApiCommon<Api extends GridApiCommon, PrivateApi extends GridPrivateApiCommon, Props extends DataGridProcessedProps> extends GridCorePrivateApi<Api, PrivateApi, Props>, GridStatePrivateApi<Api['state'], Api>, GridPipeProcessingPrivateApi, GridStrategyProcessingApi, GridColumnSpanningPrivateApi, GridRowsMetaPrivateApi, GridDimensionsPrivateApi, GridEditingPrivateApi, GridLoggerApi, GridFocusPrivateApi, GridHeaderFilteringPrivateApi, GridVirtualizationPrivateApi, GridRowProPrivateApi, GridRowSpanningPrivateApi, GridParamsPrivateApi, GridRowSelectionPrivateApi, GridPivotingPrivateApiCommunity, GridInfiniteLoaderPrivateApi, GridLiveRegionPrivateApi {
            virtualizer: Virtualizer;
        }
   
@@ -25130,6 +26009,13 @@ declare module "@mui/x-data-grid" {
            sidePanel?: React_2.ReactNode;
        }
   
+       interface GridRootRowsUpdateOptions extends GridGetRowsOptions {
+           /**
+            * `true` when the fetch aborted the children requests that were in flight.
+            */
+           invalidate?: boolean;
+       }
+  
        export const GridRow: React_2.ForwardRefExoticComponent<GridRowProps> | React_2.ForwardRefExoticComponent<GridRowProps & React_2.RefAttributes<HTMLDivElement>>;
   
        /**
@@ -25163,10 +26049,10 @@ declare module "@mui/x-data-grid" {
             */
            setRows: (rows: GridRowModel[]) => void;
            /**
-            * Allows to update, insert and delete rows.
-            * @param {GridRowModelUpdate[]} updates An array of rows with an `action` specifying what to do.
+            * Allows to update, insert, replace and delete rows.
+            * @param {Array<GridRowModelUpdate | GridRowModelReplace>} updates An array of rows with an `action` specifying what to do.
             */
-           updateRows: (updates: GridRowModelUpdate[]) => void;
+           updateRows: (updates: Array<GridRowModelUpdate | GridRowModelReplace>) => void;
            /**
             * Gets the row data with a given id.
             * @param {GridRowId} id The id of the row.
@@ -25203,6 +26089,15 @@ declare module "@mui/x-data-grid" {
   
        interface GridRowAriaAttributesInternalHook {
            useGridRowAriaAttributes: () => GetRowAriaAttributesFn;
+       }
+  
+       export const GridRowCheckbox: React_2.ForwardRefExoticComponent<GridRowCheckboxProps> | React_2.ForwardRefExoticComponent<Omit<GridRowCheckboxProps, "ref"> & React_2.RefAttributes<HTMLButtonElement>>;
+  
+       export interface GridRowCheckboxProps extends CheckboxProps, RowCheckboxPropsOverrides {
+           /**
+            * The grid row id.
+            */
+           rowId: GridRowId;
        }
   
        /**
@@ -25287,6 +26182,7 @@ declare module "@mui/x-data-grid" {
            cellDoubleClick = "cellDoubleClick",
            printableKeyDown = "printableKeyDown",
            deleteKeyDown = "deleteKeyDown",
+           compositionStart = "compositionStart"
        }
   
        export interface GridRowEditStopParams<R extends GridValidRowModel = any> extends GridRowParams<R> {
@@ -25305,7 +26201,7 @@ declare module "@mui/x-data-grid" {
            escapeKeyDown = "escapeKeyDown",
            enterKeyDown = "enterKeyDown",
            tabKeyDown = "tabKeyDown",
-           shiftTabKeyDown = "shiftTabKeyDown",
+           shiftTabKeyDown = "shiftTabKeyDown"
        }
   
        export interface GridRowEntry<R extends GridValidRowModel = GridValidRowModel> {
@@ -25480,22 +26376,47 @@ declare module "@mui/x-data-grid" {
         */
        export type GridRowModel<R extends GridValidRowModel = GridValidRowModel> = R;
   
+       /**
+        * A row update that stores `row` as-is instead of merging it into the existing row.
+        * Use this when the row is a class instance (e.g. one with `#private` fields) whose
+        * prototype chain and object identity must be preserved across the update:
+        * `apiRef.current.getRow(id)` then returns the very object provided in `row`.
+        * Any field missing from `row` is removed from the stored row, because a replace is
+        * never a merge.
+        * It can be passed to `updateRows()` or returned from `processRowUpdate()`.
+        */
+       export interface GridRowModelReplace<R extends GridValidRowModel = GridValidRowModel> {
+           _action: 'replace';
+           /**
+            * The object stored as the new row, verbatim. Pass the instance itself — spreading it
+            * (`{ ...row }`) creates a plain object and defeats the purpose.
+            */
+           row: R;
+       }
+  
        export interface GridRowModelUpdate extends GridRowModel {
-           _action?: GridUpdateAction;
+           /**
+            * - `'delete'` removes the row.
+            * - `undefined` (default) performs a shallow, `Object.assign`-style partial merge into
+            *   the existing row, which produces a new object.
+            *
+            * To store an object as the row without merging, see [[GridRowModelReplace]].
+            */
+           _action?: 'delete';
        }
   
        export enum GridRowModes {
            Edit = "edit",
-           View = "view",
+           View = "view"
        }
   
        export type GridRowModesModel = Record<GridRowId, GridRowModesModelProps>;
   
-       type GridRowModesModelProps = ({
+       type GridRowModesModelProps = {
            mode: GridRowModes.View;
-       } & Omit<GridStopRowEditModeParams, 'id' | 'field'>) | ({
+       } & Omit<GridStopRowEditModeParams, 'id' | 'field'> | {
            mode: GridRowModes.Edit;
-       } & Omit<GridStartRowEditModeParams, 'id' | 'field'>);
+       } & Omit<GridStartRowEditModeParams, 'id' | 'field'>;
   
        export interface GridRowMultiSelectionApi {
            /**
@@ -25554,6 +26475,13 @@ declare module "@mui/x-data-grid" {
            columns: GridColDef[];
        }
   
+       /**
+        * Position of the row at `index` in the current page, or `undefined` out of range.
+        */
+       export const gridRowPositionSelector: (args_0: RefObject_2<    {
+       state: GridStateCommunity;
+       } | null>, index: number) => number | undefined;
+  
        export interface GridRowProApi {
            /**
             * Moves a row from its original position to the position given by `targetIndex`.
@@ -25599,11 +26527,12 @@ declare module "@mui/x-data-grid" {
   
        export interface GridRowProPrivateApi {
            /**
-            * Allows to update, insert and delete rows at a specific nested level.
-            * @param {GridRowModelUpdate[]} updates An array of rows with an `action` specifying what to do.
-            * @param {string[]} nestedLevel The nested level of the rows to update, it represents the path to the row in the tree based on `node.groupingKey`.
+            * Allows to update, insert, replace and delete rows at a specific nested level.
+            * @param {Array<GridRowModelUpdate | GridRowModelReplace>} updates An array of rows with an `action` specifying what to do.
+            * @param {string[]} nestedLevel The nested level of the rows to update, it represents the path to the row in the tree based on `node.groupingKey`. If omitted, each row keeps its current parent.
+            * @param {GridUpdateNestedRowsOptions} options Additional options for the update.
             */
-           updateNestedRows: (updates: GridRowModelUpdate[], nestedLevel?: string[]) => void;
+           updateNestedRows: (updates: Array<GridRowModelUpdate | GridRowModelReplace>, nestedLevel?: string[], options?: GridUpdateNestedRowsOptions) => void;
        }
   
        export interface GridRowProps extends React_2.HTMLAttributes<HTMLDivElement> {
@@ -25620,6 +26549,7 @@ declare module "@mui/x-data-grid" {
            columnsTotalWidth: number;
            firstColumnIndex: number;
            lastColumnIndex: number;
+           retainedColumnIndexes: number[];
            visibleColumns: GridStateColDef[];
            pinnedColumns: GridPinnedColumns;
            /**
@@ -25729,10 +26659,35 @@ declare module "@mui/x-data-grid" {
            ids: Set<GridRowId>;
        };
   
+       interface GridRowSelectionPrivateApi {
+           /**
+            * Remember the selection relationships before a server-side group is unloaded.
+            * @param {GridRowId} parentId The group whose descendants are being unloaded.
+            */
+           retainRowSelection: (parentId: GridRowId) => void;
+           /**
+            * Discard relationships that are absent from a new response for this group.
+            * @param {GridRowId} parentId The group whose children have been fetched.
+            * @param {Set<GridRowId>} childIds The direct children in the response.
+            * @param {boolean} isComplete Whether missing groups can be treated as deleted rather than off-page.
+            */
+           reconcileRowSelectionRetention: (parentId: GridRowId, childIds: Set<GridRowId>, isComplete?: boolean) => void;
+           /** Forget the relationships when the server-side hierarchy is reset. */
+           clearRowSelectionRetention: () => void;
+       }
+  
        export type GridRowSelectionPropagation = {
            descendants?: boolean;
            parents?: boolean;
        };
+  
+       interface GridRowSelectionRetainedRow {
+           parent: GridRowId;
+           type: 'group' | 'leaf';
+           isSelectable: boolean;
+       }
+  
+       type GridRowSelectionRetention = Map<GridRowId, GridRowSelectionRetainedRow>;
   
        export const gridRowSelectionStateSelector: OutputSelector_2<GridStateCommunity, unknown, GridRowSelectionModel_2>;
   
@@ -25869,7 +26824,18 @@ declare module "@mui/x-data-grid" {
        /**
         * The grid rows total height and row positions.
         */
-       export interface GridRowsMetaState extends RowsMetaState {}
+       export interface GridRowsMetaState extends RowsMetaState {
+           /**
+            * The total height of the pinned top rows.
+            * @deprecated Use `topPinnedHeight` instead.
+            */
+           pinnedTopRowsTotalHeight: number;
+           /**
+            * The total height of the pinned bottom rows.
+            * @deprecated Use `bottomPinnedHeight` instead.
+            */
+           pinnedBottomRowsTotalHeight: number;
+       }
   
        /**
         * Overridable row methods interface, these methods could be overriden in a higher plan package.
@@ -25896,17 +26862,41 @@ declare module "@mui/x-data-grid" {
         */
        export interface GridRowSpacingParams extends GridRowEntry, GridRowVisibilityParams {}
   
+       export interface GridRowSpanningPrivateApi {
+           /**
+            * Recomputes the row spanning state from scratch.
+            * Row spanning recomputes on its own after row, sort, filter, pagination,
+            * and column updates. Features that change the values cells resolve to
+            * without emitting any of those events (for example a formula evaluation
+            * pass, whose value overlay changes evaluated results in place) call this
+            * method to keep the spans in sync. No-op when the `rowSpanning` prop is
+            * not enabled.
+            */
+           resetRowSpanningState: () => void;
+       }
+  
        interface GridRowSpanningState extends RowSpanningState {}
   
        type GridRowsPartialUpdateAction = 'insert' | 'modify' | 'remove';
   
        interface GridRowsPartialUpdates {
            type: 'partial';
+           /** Tracks the latest models in this batch until it is applied or replaced by a full update. */
+           modelLookupRef?: {
+               current: GridRowIdToModelLookup;
+           };
            actions: { [action in GridRowsPartialUpdateAction]: GridRowId[] };
            idToActionLookup: {
                [id: GridRowId]: GridRowsPartialUpdateAction | undefined;
            };
            groupKeys?: string[];
+           /**
+            * Every child of `parentId`, in the order the update provided them.
+            */
+           childrenOrder?: {
+               parentId: GridRowId;
+               ids: GridRowId[];
+           };
        }
   
        export type GridRowsProp<R extends GridValidRowModel = GridValidRowModel> = Readonly<GridRowModel<R>[]>;
@@ -26003,9 +26993,12 @@ declare module "@mui/x-data-grid" {
            getScrollPosition: () => GridScrollParams;
            /**
             * Triggers the viewport to scroll to the cell at indexes given by `params`.
-            * Returns `true` if the grid had to scroll to reach the target.
-            * @param {GridCellIndexCoordinates} params The indexes where the cell is.
-            * @returns {boolean} Returns `true` if the index was outside of the viewport and the grid had to scroll to reach the target.
+            * `rowIndex` is the zero-based index in the full filtered and sorted row list, not the index within the current page.
+            * When pagination is enabled, `rowIndex` must point to a row on the current page. With `paginationMode="server"`, only the rows of the current page are loaded, so that index is `page * pageSize` plus the index of the row within them.
+            * `colIndex` is the zero-based index in the visible columns.
+            * An invalid index is ignored, along with the axis it belongs to, and the other axis still scrolls.
+            * @param {GridCellIndexCoordinates} params The indexes of the cell.
+            * @returns {boolean} `true` if the grid had to scroll to reach the target, `false` if no scrolling was needed or every given index is invalid.
             */
            scrollToIndexes: (params: Partial<GridCellIndexCoordinates>) => boolean;
        }
@@ -26046,7 +27039,7 @@ declare module "@mui/x-data-grid" {
        export enum GridSignature {
            DataGrid = "DataGrid",
            DataGridPro = "DataGridPro",
-           DataGridPremium = "DataGridPremium",
+           DataGridPremium = "DataGridPremium"
        }
   
        /**
@@ -26057,7 +27050,6 @@ declare module "@mui/x-data-grid" {
        export interface GridSingleSelectColDef<R extends GridValidRowModel = any, V = any, F = V> extends GridBaseColDef<R, V, F> {
            /**
             * The type of the column.
-            * @default 'singleSelect'
             */
            type: 'singleSelect';
            /**
@@ -26082,11 +27074,7 @@ declare module "@mui/x-data-grid" {
   
        export const GridSkeletonCell: typeof GridSkeletonCell_2;
   
-       function GridSkeletonCell_2(props: GridSkeletonCellProps): JSX.Element;
-  
-       namespace GridSkeletonCell_2 {
-           var propTypes: any;
-       }
+       function GridSkeletonCell_2(props: GridSkeletonCellProps): React_2.JSX.Element;
   
        export interface GridSkeletonCellProps extends React_2.HTMLAttributes<HTMLDivElement> {
            type?: GridColType;
@@ -26099,13 +27087,13 @@ declare module "@mui/x-data-grid" {
             * @default false
             */
            empty?: boolean;
+           skeletonProps?: GridSlotProps['baseSkeleton'];
        }
   
        export interface GridSkeletonRowNode extends GridTreeBasicNode {
            type: 'skeletonRow';
            /**
             * The id of the group containing this node.
-            * Is always equal to `GRID_ROOT_GROUP_ID`.
             */
            parent: GridRowId;
        }
@@ -26168,6 +27156,7 @@ declare module "@mui/x-data-grid" {
            footerRowCount: React_2.JSXElementConstructor<GridSlotProps['footerRowCount']>;
            /**
             * Toolbar component rendered in the grid header.
+            * @default GridToolbar
             */
            toolbar: React_2.JSXElementConstructor<GridSlotProps['toolbar']>;
            /**
@@ -26206,6 +27195,11 @@ declare module "@mui/x-data-grid" {
             */
            filterPanel: React_2.JSXElementConstructor<GridSlotProps['filterPanel']>;
            /**
+            * Column input component rendered in each filter form of the filter panel.
+            * @default GridFilterFormColumnInput
+            */
+           filterFormColumnInput: React_2.JSXElementConstructor<GridSlotProps['filterFormColumnInput']>;
+           /**
             * GridColumns panel component rendered when clicking the columns button.
             * @default GridColumnsPanel
             */
@@ -26214,7 +27208,7 @@ declare module "@mui/x-data-grid" {
             * Component used inside Grid Columns panel to manage columns.
             * @default GridColumnsManagement
             */
-           columnsManagement: React_2.JSXElementConstructor<any>;
+           columnsManagement: React_2.JSXElementConstructor<GridSlotProps['columnsManagement']>;
            /**
             * Panel component wrapping the filters and columns panels.
             * @default GridPanel
@@ -26225,6 +27219,11 @@ declare module "@mui/x-data-grid" {
             * @default GridRow
             */
            row: React_2.JSXElementConstructor<GridSlotProps['row']>;
+           /**
+            * Component rendered for each row selection checkbox.
+            * @default GridRowCheckbox
+            */
+           rowCheckbox: React_2.JSXElementConstructor<GridSlotProps['rowCheckbox']>;
        }
        export { GridSlotsComponent as GridSlots }
        export { GridSlotsComponent }
@@ -26458,6 +27457,7 @@ declare module "@mui/x-data-grid" {
            focus: GridFocusState;
            tabIndex: GridTabIndexState;
            rowSelection: GridRowSelectionModel;
+           rowSelectionRetention: GridRowSelectionRetention;
            filter: GridFilterState;
            preferencePanel: GridPreferencePanelState;
            density: GridDensityState;
@@ -26466,6 +27466,7 @@ declare module "@mui/x-data-grid" {
            rowSpanning: GridRowSpanningState;
            listViewColumn: GridListViewState;
            rowReorder: GridRowReorderState;
+           keyboardUse: GridKeyboardUseState;
        }
   
        type GridStateInitializer<P extends Partial<DataGridProcessedProps> = DataGridProcessedProps, PrivateApi extends GridPrivateApiCommon = GridPrivateApiCommunity> = (state: DeepPartial<PrivateApi['state']>, props: P, privateApiRef: RefObject<PrivateApi>) => DeepPartial<PrivateApi['state']>;
@@ -26485,7 +27486,7 @@ declare module "@mui/x-data-grid" {
            restoreState: (stateToRestore: InitialState) => void;
        }
   
-       interface GridStatePrivateApi<State extends GridStateCommunity> {
+       interface GridStatePrivateApi<State extends GridStateCommunity, Api extends GridApiCommon = GridApiCommon> {
            /**
             * Updates a single sub-state.
             * Publishes the `xxxChange` event and calls the `onXXXChange` prop.
@@ -26499,14 +27500,14 @@ declare module "@mui/x-data-grid" {
             * Updates a control state that binds the model, the onChange prop, and the grid state together.
             * @param {GridControlStateItem>} controlState The [[GridControlStateItem]] to be registered.
                 */
-            registerControlState: <E extends keyof GridControlledStateEventLookup, Args>(controlState: GridControlStateItem<State, Args, E>) => void;
+            registerControlState: <E extends keyof GridControlledStateEventLookup, Args>(controlState: GridControlStateItem<State, Args, E, Api>) => void;
            }
   
            /**
             * Some props are passed on the state to enable grid selectors to select
             * and react to them.
             */
-           type GridStateProps = Pick<DataGridProcessedProps, 'getRowId' | 'listView' | 'isCellEditable' | 'isRowSelectable' | 'dataSource'>;
+           type GridStateProps = Pick<DataGridProcessedProps, 'getRowId' | 'listView' | 'isCellEditable' | 'isRowSelectable' | 'dataSource' | 'signature'>;
   
            /**
             * Params passed to `apiRef.current.stopCellEditMode`.
@@ -26560,7 +27561,7 @@ declare module "@mui/x-data-grid" {
   
            enum GridStrategyGroup {
                DataSource = "dataSource",
-               RowTree = "rowTree",
+               RowTree = "rowTree"
            }
   
            type GridStrategyGroupValue = `${GridStrategyGroup}`;
@@ -26599,16 +27600,31 @@ declare module "@mui/x-data-grid" {
            }
   
            interface GridStrategyProcessingLookup {
-               dataSourceRowsUpdate: {
+               dataSourceRootRowsUpdate: {
                    group: GridStrategyGroup.DataSource;
                    params: {
                        response: GridGetRowsResponse;
                        fetchParams: GridGetRowsParams;
-                       options: GridGetRowsOptions;
+                       options: GridRootRowsUpdateOptions;
                    } | {
                        error: Error;
                        fetchParams: GridGetRowsParams;
-                       options: GridGetRowsOptions;
+                       options: GridRootRowsUpdateOptions;
+                   };
+                   value: void;
+               };
+               dataSourceNestedRowsUpdate: {
+                   group: GridStrategyGroup.DataSource;
+                   params: {
+                       parentId: GridRowId;
+                       path: string[];
+                       response: GridGetRowsResponse;
+                       fetchParams: GridGetRowsParams;
+                   } | {
+                       parentId: GridRowId;
+                       path: string[];
+                       error: Error;
+                       fetchParams: GridGetRowsParams;
                    };
                    value: void;
                };
@@ -26818,6 +27834,9 @@ declare module "@mui/x-data-grid" {
                 * @default 150
                 */
                debounceMs?: number;
+               /**
+                * The props used for each slot inside.
+                */
                slotProps?: {
                    root: TextFieldProps;
                };
@@ -26856,7 +27875,22 @@ declare module "@mui/x-data-grid" {
   
            export const GridUndoIcon: (props: GridBaseIconProps_2) => React.ReactNode;
   
+           /**
+            * @deprecated Use `GridRowModelUpdate` or `GridRowModelReplace` instead.
+            */
            export type GridUpdateAction = 'delete';
+  
+           interface GridUpdateNestedRowsOptions {
+               /**
+                * Id of the group whose children the non-delete updates replace, in their given order.
+                */
+               replaceChildrenOf?: GridRowId;
+               /**
+                * Whether the state update goes through the `throttleRowsMs` throttle.
+                * @default false
+                */
+               throttle?: boolean;
+           }
   
            export class GridUpdateRowError extends Error {
                /**
@@ -26968,7 +28002,7 @@ declare module "@mui/x-data-grid" {
             */
            export const gridVirtualizationSelector: OutputSelector_2<GridStateCommunity, unknown, GridVirtualizationState_2>;
   
-           export type GridVirtualizationState = { [K in keyof Virtualization.State<LayoutDataGridLegacy>['virtualization']]: Virtualization.State<LayoutDataGridLegacy>['virtualization'][K] };
+           export type GridVirtualizationState = { [K in keyof Virtualization.State<LayoutDataGrid>['virtualization']]: Virtualization.State<LayoutDataGrid>['virtualization'][K] };
   
            interface GridVirtualScrollerProps {
                children?: React_2.ReactNode;
@@ -27035,10 +28069,19 @@ declare module "@mui/x-data-grid" {
            type HeightCache = Map<GridRowId, HeightEntry>;
   
            type IconButtonProps = Omit<ButtonProps, 'startIcon'> & {
+               /**
+                * The label of the button.
+                */
                label?: string;
+               /**
+                * The color of the button.
+                */
                color?: 'default' | 'inherit' | 'primary';
+               /**
+                * If given, uses a negative margin to align the button with the edge of its container.
+                */
                edge?: 'start' | 'end' | false;
-           };
+           } & LinkableComponentProps;
   
            type IconProps = CommonProps<SVGSVGElement> & {
                fontSize?: 'small' | 'medium' | 'large' | 'inherit';
@@ -27066,86 +28109,105 @@ declare module "@mui/x-data-grid" {
            export function isLeaf(node: GridColumnNode): node is GridLeafColumn;
   
            const keys: {
-               readonly spacingUnit: "--DataGrid-t-spacing-unit";
+               readonly spacingUnit: '--DataGrid-t-spacing-unit';
                readonly colors: {
                    readonly border: {
-                       readonly base: "--DataGrid-t-color-border-base";
+                       readonly base: '--DataGrid-t-color-border-base';
                    };
                    readonly foreground: {
-                       readonly base: "--DataGrid-t-color-foreground-base";
-                       readonly muted: "--DataGrid-t-color-foreground-muted";
-                       readonly accent: "--DataGrid-t-color-foreground-accent";
-                       readonly disabled: "--DataGrid-t-color-foreground-disabled";
-                       readonly error: "--DataGrid-t-color-foreground-error";
+                       readonly base: '--DataGrid-t-color-foreground-base';
+                       readonly muted: '--DataGrid-t-color-foreground-muted';
+                       readonly accent: '--DataGrid-t-color-foreground-accent';
+                       readonly disabled: '--DataGrid-t-color-foreground-disabled';
+                       readonly error: '--DataGrid-t-color-foreground-error';
                    };
                    readonly background: {
-                       readonly base: "--DataGrid-t-color-background-base";
-                       readonly overlay: "--DataGrid-t-color-background-overlay";
-                       readonly backdrop: "--DataGrid-t-color-background-backdrop";
+                       readonly base: '--DataGrid-t-color-background-base';
+                       readonly overlay: '--DataGrid-t-color-background-overlay';
+                       readonly backdrop: '--DataGrid-t-color-background-backdrop';
                    };
                    readonly interactive: {
-                       readonly hover: "--DataGrid-t-color-interactive-hover";
-                       readonly hoverOpacity: "--DataGrid-t-color-interactive-hover-opacity";
-                       readonly focus: "--DataGrid-t-color-interactive-focus";
-                       readonly focusOpacity: "--DataGrid-t-color-interactive-focus-opacity";
-                       readonly disabled: "--DataGrid-t-color-interactive-disabled";
-                       readonly disabledOpacity: "--DataGrid-t-color-interactive-disabled-opacity";
-                       readonly selected: "--DataGrid-t-color-interactive-selected";
-                       readonly selectedOpacity: "--DataGrid-t-color-interactive-selected-opacity";
+                       readonly hover: '--DataGrid-t-color-interactive-hover';
+                       readonly hoverOpacity: '--DataGrid-t-color-interactive-hover-opacity';
+                       readonly focus: '--DataGrid-t-color-interactive-focus';
+                       readonly focusOpacity: '--DataGrid-t-color-interactive-focus-opacity';
+                       readonly disabled: '--DataGrid-t-color-interactive-disabled';
+                       readonly disabledOpacity: '--DataGrid-t-color-interactive-disabled-opacity';
+                       readonly selected: '--DataGrid-t-color-interactive-selected';
+                       readonly selectedOpacity: '--DataGrid-t-color-interactive-selected-opacity';
                    };
                };
                readonly header: {
                    readonly background: {
-                       readonly base: "--DataGrid-t-header-background-base";
+                       readonly base: '--DataGrid-t-header-background-base';
                    };
                };
                readonly cell: {
                    readonly background: {
-                       readonly pinned: "--DataGrid-t-cell-background-pinned";
+                       readonly pinned: '--DataGrid-t-cell-background-pinned';
                    };
                };
                readonly radius: {
-                   readonly base: "--DataGrid-t-radius-base";
+                   readonly base: '--DataGrid-t-radius-base';
                };
                readonly typography: {
                    readonly font: {
-                       readonly body: "--DataGrid-t-typography-font-body";
-                       readonly small: "--DataGrid-t-typography-font-small";
-                       readonly large: "--DataGrid-t-typography-font-large";
+                       readonly body: '--DataGrid-t-typography-font-body';
+                       readonly small: '--DataGrid-t-typography-font-small';
+                       readonly large: '--DataGrid-t-typography-font-large';
                    };
                    readonly fontFamily: {
-                       readonly base: "--DataGrid-t-typography-font-family-base";
+                       readonly base: '--DataGrid-t-typography-font-family-base';
                    };
                    readonly fontWeight: {
-                       readonly light: "--DataGrid-t-typography-font-weight-light";
-                       readonly regular: "--DataGrid-t-typography-font-weight-regular";
-                       readonly medium: "--DataGrid-t-typography-font-weight-medium";
-                       readonly bold: "--DataGrid-t-typography-font-weight-bold";
+                       readonly light: '--DataGrid-t-typography-font-weight-light';
+                       readonly regular: '--DataGrid-t-typography-font-weight-regular';
+                       readonly medium: '--DataGrid-t-typography-font-weight-medium';
+                       readonly bold: '--DataGrid-t-typography-font-weight-bold';
                    };
                };
                readonly transitions: {
                    readonly easing: {
-                       readonly easeIn: "--DataGrid-t-transition-easing-ease-in";
-                       readonly easeOut: "--DataGrid-t-transition-easing-ease-out";
-                       readonly easeInOut: "--DataGrid-t-transition-easing-ease-in-out";
+                       readonly easeIn: '--DataGrid-t-transition-easing-ease-in';
+                       readonly easeOut: '--DataGrid-t-transition-easing-ease-out';
+                       readonly easeInOut: '--DataGrid-t-transition-easing-ease-in-out';
                    };
                    readonly duration: {
-                       readonly short: "--DataGrid-t-transition-duration-short";
-                       readonly base: "--DataGrid-t-transition-duration-base";
-                       readonly long: "--DataGrid-t-transition-duration-long";
+                       readonly short: '--DataGrid-t-transition-duration-short';
+                       readonly base: '--DataGrid-t-transition-duration-base';
+                       readonly long: '--DataGrid-t-transition-duration-long';
                    };
                };
                readonly shadows: {
-                   readonly base: "--DataGrid-t-shadow-base";
-                   readonly overlay: "--DataGrid-t-shadow-overlay";
+                   readonly base: '--DataGrid-t-shadow-base';
+                   readonly overlay: '--DataGrid-t-shadow-overlay';
                };
                readonly zIndex: {
-                   readonly panel: "--DataGrid-t-z-index-panel";
-                   readonly menu: "--DataGrid-t-z-index-menu";
+                   readonly panel: '--DataGrid-t-z-index-panel';
+                   readonly menu: '--DataGrid-t-z-index-menu';
+                   readonly modal: '--DataGrid-t-z-index-modal';
                };
            };
   
            type LinearProgressProps = CommonProps & {};
+  
+           /**
+            * Props shared by components that can render as a link, either by setting
+            * `href` directly, or by overriding `component` (for example with a router `Link`).
+            */
+           type LinkableComponentProps = {
+               /** The component used for the root node. Either a string to use an HTML element or a component. */
+               component?: React.ElementType;
+               /** The URL to link to. If set, and `component` is not set, the component renders as an anchor tag. */
+               href?: string;
+               /** Where to display the linked URL, as the name for a browsing context. */
+               target?: React.HTMLAttributeAnchorTarget;
+               /**
+                * The relationship of the linked URL.
+                * Set it to `noopener noreferrer` when `target` is set to `_blank` to avoid a security issue.
+                */
+               rel?: string;
+           };
   
            export interface LoadingOverlayPropsOverrides {}
   
@@ -27169,7 +28231,7 @@ declare module "@mui/x-data-grid" {
                selected?: boolean;
                value?: number | string | readonly string[];
                style?: React.CSSProperties;
-           };
+           } & LinkableComponentProps;
   
            type MenuListProps = CommonProps & {
                ref?: Ref<HTMLUListElement>;
@@ -27180,6 +28242,16 @@ declare module "@mui/x-data-grid" {
            };
   
            type MenuPosition = 'bottom-end' | 'bottom-start' | 'bottom' | 'left-end' | 'left-start' | 'left' | 'right-end' | 'right-start' | 'right' | 'top-end' | 'top-start' | 'top' | undefined;
+  
+           type ModalProps = CommonProps & {
+               open: boolean;
+               children: React.ReactElement<unknown>;
+               onClose?: (event: object, reason: 'backdropClick' | 'escapeKeyDown') => void;
+               keepMounted?: boolean;
+               disableAutoFocus?: boolean;
+               disableEnforceFocus?: boolean;
+               disableRestoreFocus?: boolean;
+           };
   
            export { MuiBaseEvent }
   
@@ -27220,7 +28292,7 @@ declare module "@mui/x-data-grid" {
                NONE = 0,
                LEFT = 1,
                RIGHT = 2,
-               VIRTUAL = 3,
+               VIRTUAL = 3
            }
   
            export interface PinnedRowsPropsOverrides {}
@@ -27228,6 +28300,7 @@ declare module "@mui/x-data-grid" {
            type Placement = AutoPlacement | BasePlacement | VariationPlacement;
   
            type PopperProps = CommonProps & {
+               role?: string;
                ref?: Ref<HTMLDivElement>;
                open: boolean;
                children?: React.ReactNode;
@@ -27285,7 +28358,7 @@ declare module "@mui/x-data-grid" {
             *
             * - [QuickFilter API](https://mui.com/x/api/data-grid/quick-filter/)
             */
-           export function QuickFilter(props: QuickFilterProps): JSX.Element;
+           export function QuickFilter(props: QuickFilterProps): React_2.JSX.Element;
   
            export namespace QuickFilter {
                var propTypes: any;
@@ -27417,23 +28490,29 @@ declare module "@mui/x-data-grid" {
   
            type Ref<T = HTMLElement> = React.RefCallback<T | null> | React.RefObject<T | null> | null;
   
-           export const renderActionsCell: (params: GridRenderCellParams) => JSX.Element;
+           export const renderActionsCell: (params: GridRenderCellParams) => React_2.JSX.Element;
   
            export const renderBooleanCell: GridColDef['renderCell'];
   
-           export const renderEditBooleanCell: (params: GridEditBooleanCellProps) => JSX.Element;
+           export const renderEditBooleanCell: (params: GridEditBooleanCellProps) => React_2.JSX.Element;
   
-           export const renderEditDateCell: (params: GridRenderEditCellParams) => JSX.Element;
+           export const renderEditDateCell: (params: GridRenderEditCellParams) => React_2.JSX.Element;
   
-           export const renderEditInputCell: (params: GridEditInputCellProps) => JSX.Element;
+           export const renderEditInputCell: (params: GridEditInputCellProps) => React_2.JSX.Element;
   
-           export const renderEditSingleSelectCell: (params: GridEditSingleSelectCellProps) => JSX.Element;
+           export const renderEditLongTextCell: (params: GridEditLongTextCellProps) => React_2.JSX.Element;
+  
+           export const renderEditSingleSelectCell: (params: GridEditSingleSelectCellProps) => React_2.JSX.Element;
+  
+           export const renderLongTextCell: (params: GridLongTextCellProps) => React_2.JSX.Element;
   
            export { RenderProp }
   
            type RootProps = React_2.HTMLAttributes<HTMLDivElement> & Record<`data-${string}`, string>;
   
            type RootProps_2 = DataGridProcessedProps;
+  
+           export interface RowCheckboxPropsOverrides {}
   
            interface RowCountProps {
                rowCount: number;
@@ -27468,9 +28547,11 @@ declare module "@mui/x-data-grid" {
                open?: boolean;
                error?: boolean;
                disabled?: boolean;
+               multiple?: boolean;
                onChange?: React.ChangeEventHandler;
                onOpen?: (event: React.SyntheticEvent) => void;
                onClose?: (event: React.KeyboardEvent, reason: 'backdropClick' | 'escapeKeyDown' | 'tabKeyDown') => void;
+               renderValue?: (value: any) => React.ReactNode;
                label?: React.ReactNode;
                labelId?: string;
                native?: boolean;
@@ -27492,6 +28573,8 @@ declare module "@mui/x-data-grid" {
                height?: number | string;
            };
   
+           export { StylesheetErrorReason }
+  
            type SwitchProps = CommonProps & {
                checked?: boolean;
                onChange?: React.ChangeEventHandler;
@@ -27511,34 +28594,104 @@ declare module "@mui/x-data-grid" {
                onChange: (event: React.SyntheticEvent, value: string) => void;
            };
   
-           type TextFieldProps = CommonProps & {
-               role?: string;
-               autoComplete?: string;
-               color?: 'primary' | 'error';
-               disabled?: boolean;
-               error?: boolean;
+           type TextareaProps = CommonProps & {
+               ref?: React.Ref<HTMLTextAreaElement>;
+               inputRef?: React.Ref<HTMLTextAreaElement>;
                fullWidth?: boolean;
+               value?: string;
+               onChange: React.ChangeEventHandler<HTMLTextAreaElement>;
+               onKeyDown?: React.KeyboardEventHandler<HTMLTextAreaElement>;
+               disabled?: boolean;
+               autoFocus?: boolean;
+               minRows?: number;
+               maxRows?: number;
+           };
+  
+           type TextFieldProps = CommonProps & {
+               /**
+                * The ARIA role of the root element.
+                */
+               role?: string;
+               /**
+                * The `autocomplete` attribute of the input element.
+                */
+               autoComplete?: string;
+               /**
+                * The color of the text field.
+                */
+               color?: 'primary' | 'error';
+               /**
+                * If `true`, the text field is disabled.
+                */
+               disabled?: boolean;
+               /**
+                * If `true`, the text field is displayed in an error state.
+                */
+               error?: boolean;
+               /**
+                * If `true`, the text field takes up the full width of its container.
+                */
+               fullWidth?: boolean;
+               /**
+                * The helper text displayed below the input.
+                */
                helperText?: string | null;
+               /**
+                * The id of the input element.
+                */
                id?: string;
+               /**
+                * A ref to the input element.
+                */
                inputRef?: React.Ref<HTMLInputElement>;
+               /**
+                * The label of the text field.
+                */
                label?: React.ReactNode;
+               /**
+                * Callback fired when the value changes.
+                */
                onChange?: React.ChangeEventHandler;
+               /**
+                * The short hint displayed in the input before the user enters a value.
+                */
                placeholder?: string;
+               /**
+                * The size of the text field.
+                */
                size?: 'small' | 'medium';
+               /**
+                * The props used for each slot inside.
+                */
                slotProps?: {
                    input?: Omit<Partial<InputProps>, 'slotProps'>;
                    inputLabel?: {};
                    htmlInput?: React.InputHTMLAttributes<HTMLInputElement>;
                };
+               /**
+                * The `tabIndex` of the input element.
+                */
                tabIndex?: number;
+               /**
+                * The type of the input element.
+                */
                type?: React.HTMLInputTypeAttribute;
+               /**
+                * The value of the input element.
+                */
                value?: string;
                ref?: Ref<HTMLInputElement>;
+               /**
+                * If `true`, a `textarea` element is rendered instead of an `input`.
+                */
                multiline?: boolean;
+               /**
+                * If `true`, the input element is focused during the first mount.
+                */
                autoFocus?: boolean;
            };
   
-           type ToggleButtonProps = CommonProps & {
+           type ToggleButtonProps = Omit<CommonProps, 'onChange'> & {
                selected?: boolean;
                value: string;
            };
@@ -27592,7 +28745,11 @@ declare module "@mui/x-data-grid" {
   
            export interface ToolbarPropsOverrides {}
   
-           const ToolbarRoot: StyledComponent<MUIStyledCommonProps<Theme_2>, Pick<React_2.DetailedHTMLProps<React_2.HTMLAttributes<HTMLDivElement>, HTMLDivElement>, keyof React_2.ClassAttributes<HTMLDivElement> | keyof React_2.HTMLAttributes<HTMLDivElement>>, {}>;
+           /**
+            * The styled `<div />` element rendered by the `<Toolbar />` component.
+            * Use it to apply the toolbar styles to other elements, inside or outside of a Data Grid.
+            */
+           export const ToolbarRoot: StyledComponent<MUIStyledCommonProps<Theme>, Pick<React_2.DetailedHTMLProps<React_2.HTMLAttributes<HTMLDivElement>, HTMLDivElement>, keyof React_2.ClassAttributes<HTMLDivElement> | keyof React_2.HTMLAttributes<HTMLDivElement>>, {}>;
   
            type TooltipProps = CommonProps & {
                children: React.ReactElement<any, any>;
@@ -27602,6 +28759,8 @@ declare module "@mui/x-data-grid" {
            };
   
            export function unstable_resetCleanupTracking(): void;
+  
+           export { useFirstRender }
   
            export function useGridApiContext<Api extends GridApiCommon = GridApiCommunity>(): RefObject<Api>;
   
@@ -27627,12 +28786,18 @@ declare module "@mui/x-data-grid" {
                hasOtherElementInTabSequence: boolean;
            }
   
-           export function useGridEvent<Api extends GridApiCommon, E extends GridEvents>(apiRef: RefObject<Api>, eventName: E, handler?: GridEventListener<E>, options?: EventListenerOptions_2): void;
+           export function useGridEvent<Api extends GridApiCommon, E extends GridEvents>(apiRef: RefObject<Api>, eventName: E, handler?: GridEventListener<E, Api>, options?: EventListenerOptions_2): void;
   
-           export function useGridEventPriority<Api extends GridApiCommon, E extends GridEvents>(apiRef: RefObject<Api>, eventName: E, handler?: GridEventListener<E>): void;
+           export function useGridEventPriority<Api extends GridApiCommon, E extends GridEvents>(apiRef: RefObject<Api>, eventName: E, handler?: GridEventListener<E, Api>): void;
   
            export function useGridLogger<PrivateApi extends GridPrivateApiCommon>(privateApiRef: RefObject<PrivateApi>, name: string): Logger;
   
+           /**
+            * Binds `handler` to the element returned by `ref`, and removes it when the hook unmounts.
+            * The listener always calls the latest `handler`.
+            * The target, `eventName` and `options` are read when binding, on mount and on `rootMount`.
+            * Changing `eventName` or `options` later, or a target that changes without a `rootMount`, does not rebind.
+            */
            export const useGridNativeEventListener: <PrivateApi extends GridPrivateApiCommon, K extends keyof HTMLElementEventMap>(apiRef: RefObject<PrivateApi>, ref: () => HTMLElement | undefined | null, eventName: K, handler: (event: HTMLElementEventMap[K]) => any, options?: AddEventListenerOptions) => void;
   
            export const useGridRootProps: () => DataGridProcessedProps;
@@ -27660,7 +28825,6 @@ declare module "@mui/x-data-grid" {
            export const virtualizationStateInitializer: GridStateInitializer<RootProps_2>;
   
   
-           export * from "@mui/x-internals/useFirstRender";
            export * from "@mui/x-internals/useRunOnce";
   
            export { }
