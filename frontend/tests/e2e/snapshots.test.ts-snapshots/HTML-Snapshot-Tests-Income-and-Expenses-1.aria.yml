@@ -111,14 +111,14 @@
     - link "Food Expenses 🥐":
       - /url: http://127.0.0.1:5000/beancount/account/Expenses:Food/
   - heading "Income Year-Over-Year 💰" [level=3]
-  - group:
+  - group "inflation":
     - button "nominal" [pressed]
     - button "inflation adjusted"
   - strong: "Account:"
   - link "Income":
     - /url: "#"
   - heading "Expenses Year-Over-Year 💸" [level=3]
-  - group:
+  - group "inflation":
     - button "nominal" [pressed]
     - button "inflation adjusted"
   - strong: "Account:"
@@ -126,11 +126,12 @@
     - /url: "#"
   - heading /Top \d+ Largest Expenses/ [level=3]
   - grid:
-    - row "date payee narration position":
-      - columnheader "date"
-      - columnheader "payee"
-      - columnheader "narration"
-      - columnheader "position"
+    - rowgroup:
+      - row "date payee narration position":
+        - columnheader "date"
+        - columnheader "payee"
+        - columnheader "narration"
+        - columnheader "position"
     - rowgroup:
       - row /\d+-\d+-\d+ Wedding \d+ USD/:
         - gridcell /\d+-\d+-\d+/
@@ -177,8 +178,14 @@
         - gridcell "RiverBank Properties"
         - gridcell "Paying the rent"
         - gridcell /\d+ USD/
+      - row /\d+-\d+-\d+ RiverBank Properties Paying the rent \d+ USD/:
+        - gridcell /\d+-\d+-\d+/
+        - gridcell "RiverBank Properties"
+        - gridcell "Paying the rent"
+        - gridcell /\d+ USD/
   - paragraph: "Rows per page:"
-  - 'combobox /Rows per page: \d+/'
+  - combobox "Rows per page:"
   - paragraph: /1–\d+ of \d+/
   - button "Go to previous page" [disabled]
   - button "Go to next page" [disabled]
+  - status
