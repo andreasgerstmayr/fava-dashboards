@@ -1,4 +1,4 @@
-import { QueryResult } from "../../api/query";
+import { QueryOptions, QueryResult } from "../../api/query";
 
 export type Ledger = LedgerData & LedgerApi;
 
@@ -39,6 +39,6 @@ interface Commodity {
 
 interface LedgerApi {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  query<T = any>(bql: string): Promise<QueryResult<T>>;
+  query<T = any>(bql: string, options?: QueryOptions): Promise<QueryResult<T>>;
   urlFor(url: string): string;
 }

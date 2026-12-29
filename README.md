@@ -105,7 +105,7 @@ The `spec` function is called with an object containing the following properties
 * `ledger.ccy`: shortcut for the first configured operating currency of the ledger
 * `ledger.accounts`: declared accounts of the ledger
 * `ledger.commodities`: declared commodities of the ledger
-* `ledger.query(bql)`: executes the specified BQL query
+* `ledger.query(bql, options?)`: executes the specified BQL query with optional `time`, `account`, and `filter` overrides
 * `ledger.urlFor(url)`: adds current Fava filter parameters to url
 
 ### HTML panel
