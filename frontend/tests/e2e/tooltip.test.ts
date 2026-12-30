@@ -1,17 +1,17 @@
 import { expect, test } from "@playwright/test";
 
 test("formatTooltip() matches native echarts tooltip", async ({ page }) => {
-  await page.goto(
-    "http://127.0.0.1:5000/beancount/extension/FavaDashboards/?dashboard=income-and-expenses&time=2022-01",
-  );
+  await page.goto("http://127.0.0.1:5000/beancount/extension/FavaDashboards/?dashboard=cash-flow&time=2022-01");
+  await page.waitForLoadState("networkidle");
+  await expect(page.locator(".MuiCircularProgress-root")).toHaveCount(0);
+  await expect(page.locator(".MuiSkeleton-root")).toHaveCount(0);
+
   const chart = page
-    .getByRole("heading", { name: "Income and Savings" })
+    .getByRole("heading", { name: "Income and Expenses" })
     .locator("xpath=following::div[@_echarts_instance_][1]");
-  await chart
-    .locator("canvas")
-    .first()
-    .hover({ position: { x: 200, y: 120 } });
+  const canvas = chart.locator("canvas").first();
   const tooltip = chart.locator(":scope > div").filter({ hasText: "Savings" });
+  await canvas.hover();
   await expect(tooltip).toBeVisible();
   const actual = await tooltip.innerHTML();
 

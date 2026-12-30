@@ -15,6 +15,8 @@ import React from "react";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+const fullWidthGrid = { left: 104, right: 60 };
+
 // Base colors from fava
 const COLOR_PROFIT = "#3daf46";
 const COLOR_LOSS = "#af3d3d";
@@ -377,9 +379,7 @@ function YearOverYearPanel(ledger: Ledger, currency: string, initialAccount: str
   });
 
   const option: EChartsSpec = {
-    grid: {
-      top: 0,
-    },
+    grid: { left: 48, right: 64, top: 0 },
     tooltip: {
       valueFormatter: anyFormatter(currencyFormatter),
     },
@@ -466,6 +466,7 @@ export default defineConfig({
       panels: [
         {
           title: "Assets 💰",
+          description: "The line tracks the running total across asset accounts. The figure shows the latest balance.",
           width: "50%",
           height: "80px",
           link: "../../balance_sheet/",
@@ -488,6 +489,7 @@ export default defineConfig({
         },
         {
           title: "Liabilities 💳",
+          description: "The line tracks total debt by month. The figure shows the latest amount owed.",
           width: "50%",
           height: "80px",
           link: "../../balance_sheet/",
@@ -509,8 +511,74 @@ export default defineConfig({
           },
         },
         {
+          title: "Net Worth 💰",
+          description:
+            "Assets minus liabilities at month-end prices. Click a point to open that month’s balance sheet.",
+          link: "../../balance_sheet/",
+          kind: "echarts",
+          spec: async ({ ledger, variables }) => {
+            const currencyFormatter = getCurrencyFormatter(variables.currency);
+            const result = await ledger.query(
+              `SELECT year, month,
+               CONVERT(LAST(balance), '${variables.currency}', DATE_TRUNC('month', FIRST(date)) + INTERVAL('1 month') - INTERVAL('1 day')) AS value
+               WHERE account_sortkey(account) ~ '^[01]'
+               GROUP BY year, month`,
+            );
+            const dataset = result.map((row) => ({
+              date: `${row.year}-${row.month}`,
+              value: row.value[variables.currency],
+            }));
+            return {
+              tooltip: {
+                trigger: "axis",
+                valueFormatter: anyFormatter(currencyFormatter),
+              },
+              grid: fullWidthGrid,
+              xAxis: {
+                type: "time",
+              },
+              yAxis: {
+                axisLabel: {
+                  formatter: currencyFormatter,
+                },
+              },
+              dataset: {
+                source: dataset,
+              },
+              series: [
+                {
+                  type: "line",
+                  smooth: true,
+                  color: TREND_POSITIVE(),
+                  areaStyle: {
+                    origin: "start",
+                    color: {
+                      type: "linear",
+                      x: 0,
+                      y: 0,
+                      x2: 0,
+                      y2: 1,
+                      colorStops: [
+                        { offset: 0, color: TREND_POSITIVE(0.4) },
+                        { offset: 1, color: TREND_POSITIVE(0) },
+                      ],
+                    },
+                  },
+                  encode: { x: "date", y: "value" },
+                },
+              ],
+              onClick: (event) => {
+                const [year, month] = (event.data as { date: string }).date.split("-");
+                const link = "../../balance_sheet/?time={time}".replace("{time}", `${year}-${month.padStart(2, "0")}`);
+                window.open(ledger.urlFor(link));
+              },
+            };
+          },
+        },
+        {
           title: "Income vs. Expenses 💸",
-          width: "100%",
+          description:
+            "Each month pairs income with spending by category. Expenses tagged #travel count only toward Travel.",
           height: "520px",
           link: "../../income_statement/",
           kind: "echarts",
@@ -592,6 +660,7 @@ export default defineConfig({
               legend: {
                 bottom: 0,
               },
+              grid: fullWidthGrid,
               xAxis: {
                 type: "time",
               },
@@ -622,8 +691,615 @@ export default defineConfig({
             };
           },
         },
+      ],
+    },
+    {
+      name: "Cash Flow",
+      variables: [currencyVariable],
+      panels: [
+        {
+          title: "Avg. Income per Month 💰",
+          width: "33%",
+          height: "100px",
+          link: "../../account/Income/?r=changes",
+          kind: "echarts",
+          spec: async ({ ledger, variables }) => {
+            const currencyFormatter = getCurrencyFormatter(variables.currency);
+            const result = await ledger.query(
+              `SELECT year, month, CONVERT(SUM(position), '${variables.currency}') AS value
+               WHERE account ~ '^Income:'
+               GROUP BY year, month`,
+            );
+            const dataset = result.map((row) => ({
+              date: `${row.year}-${row.month}`,
+              value: -(row.value[variables.currency] ?? 0),
+            }));
+            const avg = sumValue(dataset) / countMonths(ledger);
+            return StatChart(dataset, TREND_POSITIVE, currencyFormatter(avg), COLOR_PROFIT);
+          },
+        },
+        {
+          title: "Avg. Expenses per Month 💸",
+          width: "33%",
+          height: "100px",
+          link: "../../account/Expenses/?r=changes",
+          kind: "echarts",
+          spec: async ({ ledger, variables }) => {
+            const currencyFormatter = getCurrencyFormatter(variables.currency);
+            const result = await ledger.query(
+              `SELECT year, month, CONVERT(SUM(position), '${variables.currency}') AS value
+               WHERE account ~ '^Expenses:'
+               GROUP BY year, month`,
+            );
+            const dataset = result.map((row) => ({
+              date: `${row.year}-${row.month}`,
+              value: row.value[variables.currency] ?? 0,
+            }));
+            const avg = sumValue(dataset) / countMonths(ledger);
+            return StatChart(dataset, TREND_NEGATIVE, currencyFormatter(avg), COLOR_LOSS);
+          },
+        },
+        {
+          title: "Avg. Savings per Month ✨",
+          width: "33%",
+          height: "100px",
+          link: "../../income_statement/",
+          kind: "echarts",
+          spec: async ({ ledger, variables }) => {
+            const currencyFormatter = getCurrencyFormatter(variables.currency);
+            const percentFormatter = new Intl.NumberFormat(undefined, { style: "percent" }).format;
+
+            const income = await ledger.query(
+              `SELECT year, month, CONVERT(SUM(position), '${variables.currency}') AS value
+               WHERE account ~ '^Income:'
+               GROUP BY year, month`,
+            );
+            const incomeDataset = income.map((row) => ({
+              date: `${row.year}-${row.month}`,
+              value: -(row.value[variables.currency] ?? 0),
+            }));
+            const avgIncome = sumValue(incomeDataset) / countMonths(ledger);
+
+            const expenses = await ledger.query(
+              `SELECT year, month, CONVERT(SUM(position), '${variables.currency}') AS value
+               WHERE account ~ '^Expenses:'
+               GROUP BY year, month`,
+            );
+            const expensesDataset = expenses.map((row) => ({
+              date: `${row.year}-${row.month}`,
+              value: row.value[variables.currency] ?? 0,
+            }));
+            const avgExpenses = sumValue(expensesDataset) / countMonths(ledger);
+
+            const avgSavingsRate = avgIncome - avgExpenses;
+            const avgSavingsRatePercent = avgIncome === 0 ? 0 : 1 - avgExpenses / avgIncome;
+            const trend_color = avgSavingsRate >= 0 ? TREND_POSITIVE : TREND_NEGATIVE;
+
+            const incomeMap = new Map<string, number>(incomeDataset.map(({ date, value }) => [date, value]));
+            const expensesMap = new Map<string, number>(expensesDataset.map(({ date, value }) => [date, value]));
+            const allDates = new Set([...incomeMap.keys(), ...expensesMap.keys()]);
+            const savingsSeries = Array.from(allDates, (date) => ({
+              date,
+              value: (incomeMap.get(date) ?? 0) - (expensesMap.get(date) ?? 0),
+            }));
+
+            const text = `${currencyFormatter(avgSavingsRate)} (${percentFormatter(avgSavingsRatePercent)})`;
+            const textColor = avgSavingsRate >= 0 ? COLOR_PROFIT : COLOR_LOSS;
+            return StatChart(savingsSeries, trend_color, text, textColor);
+          },
+        },
+        {
+          title: "Income and Expenses 📈",
+          description:
+            "See how monthly savings change when you count durable purchases upfront, spread their cost over time, or exclude them. Toggle exceptional expenses separately.",
+          height: "540px",
+          link: "../../income_statement/",
+          kind: "echarts",
+          variables: [
+            {
+              name: "durablePurchases",
+              label: "Durable purchases",
+              display: "toggle",
+              options: () => ["Immediate", "Depreciated", "Exclude"],
+            },
+            {
+              name: "exceptionalExpenses",
+              label: "Exceptional expenses",
+              display: "toggle",
+              options: () => ["Include", "Exclude"],
+            },
+          ],
+          spec: async ({ ledger, variables }) => {
+            const { currency } = variables;
+            const currencyFormatter = getCurrencyFormatter(currency);
+            const percentageFormatter = new Intl.NumberFormat(undefined, { style: "percent" }).format;
+            const chargeFormatter = new Intl.NumberFormat(undefined, { style: "currency", currency });
+            const withDepreciation = variables.durablePurchases === "Depreciated";
+            const immediate = variables.durablePurchases === "Immediate";
+            const includeExceptional = variables.exceptionalExpenses === "Include";
+
+            const rows = await ledger.query<{
+              year: number;
+              month: number;
+              income: boolean;
+              total: Inventory;
+            }>(`
+              SELECT year, month, account ~ '^Income:' AS income,
+                SUM(CONVERT(position, '${currency}', date)) AS total
+              WHERE account ~ '^Income:' OR (account ~ '^Expenses:'
+                AND (${includeExceptional} OR NOT 'exceptional' IN tags)
+                AND (${immediate} OR 'exceptional' IN tags OR NOT 'durable' IN tags))
+              GROUP BY 1, 2, 3`);
+
+            function monthIndex({ year, month }: { year: number; month: number }) {
+              return year * 12 + month - 1;
+            }
+
+            function parseLifetimeMonths(depreciationPeriod: string | null) {
+              const match = String(depreciationPeriod ?? "4y")
+                .trim()
+                .match(/^([1-9]\d*)y$/i);
+              const months = Number(match?.[1]) * 12;
+              if (!Number.isSafeInteger(months)) {
+                throw new Error(
+                  `Invalid dashboard_depreciate value "${depreciationPeriod}". Use a positive whole number of years, e.g. "4y".`,
+                );
+              }
+              return months;
+            }
+
+            type DepreciationCharge = { description: string; charge: number };
+            type ChargeTooltip = { marker: string; data: { charges: DepreciationCharge[] } };
+
+            const period = iterateMonths(ledger.dateFirst, ledger.dateLast);
+            const startMonth = monthIndex(period[0]);
+            const months = period.map(({ year, month }) => ({
+              date: `${year}-${String(month).padStart(2, "0")}`,
+              depreciation: 0,
+              newPurchases: 0,
+              income: 0,
+              expenses: 0,
+            }));
+            const monthlyCharges = period.map((): DepreciationCharge[] => []);
+            for (const row of rows) {
+              const month = months[monthIndex(row) - startMonth];
+              const field = row.income ? "income" : "expenses";
+              month[field] = (row.total[currency] ?? 0) * (row.income ? -1 : 1);
+            }
+
+            if (withDepreciation) {
+              // Purchases before the selected period can still incur monthly charges.
+              const purchases = await ledger.query<{
+                description: string;
+                year: number;
+                month: number;
+                depreciation_period: string | null;
+                basis: Inventory;
+              }>(
+                `SELECT year, month, ANY_META('dashboard_depreciate') AS depreciation_period,
+                   id, description, SUM(CONVERT(position, '${currency}', date)) AS basis
+                 WHERE account ~ '^Expenses:' AND NOT 'exceptional' IN tags
+                   AND 'durable' IN tags AND date <= ${ledger.dateLast}`,
+                { time: "" },
+              );
+              for (const purchase of purchases) {
+                const offset = monthIndex(purchase) - startMonth;
+                const lifetime = parseLifetimeMonths(purchase.depreciation_period);
+                const charge = (purchase.basis[currency] ?? 0) / lifetime;
+                if (charge === 0) {
+                  continue;
+                }
+                const description = purchase.description
+                  .replace(" | ", " · ")
+                  .replaceAll("&", "&amp;")
+                  .replaceAll("<", "&lt;");
+                const end = Math.min(months.length, offset + lifetime);
+                for (let i = Math.max(0, offset); i < end; i++) {
+                  const entry = months[i];
+                  if (i === offset) {
+                    entry.newPurchases++;
+                  }
+                  monthlyCharges[i].push({ description, charge });
+                  entry.depreciation += charge;
+                  entry.expenses += charge;
+                }
+              }
+            }
+
+            if (!rows.length && !monthlyCharges.some((charges) => charges.length)) {
+              return { title: { text: "No income or expenses for this period" } };
+            }
+
+            const monthCount = countMonths(ledger);
+            const averageIncome = months.reduce((sum, month) => sum + month.income, 0) / monthCount;
+            const averageExpenses = months.reduce((sum, month) => sum + month.expenses, 0) / monthCount;
+            const averageSavings = averageIncome - averageExpenses;
+            const savingsRate = averageIncome === 0 ? 0 : averageSavings / averageIncome;
+            const savingsText = `${currencyFormatter(averageSavings)} (${percentageFormatter(savingsRate)})`;
+            const column = { width: 192, align: "right" as const };
+            const amountStyle = { ...column, fontSize: 21, fontWeight: 600, lineHeight: 28 };
+            const calendar = {
+              type: "time" as const,
+              axisTick: { show: false },
+              axisLine: { show: false },
+            };
+            const scale = {
+              axisLabel: { formatter: currencyFormatter },
+              splitLine: { lineStyle: { type: "dashed" as const } },
+            };
+            return {
+              color: [COLOR_PROFIT, COLOR_LOSS, COLOR_ORANGE],
+              graphic: {
+                type: "text",
+                right: fullWidthGrid.right,
+                top: 4,
+                style: {
+                  text: [
+                    "{label|Avg. monthly income}{label|Avg. monthly expenses}{label|Avg. monthly savings}",
+                    `{income|${currencyFormatter(averageIncome)}}{expenses|${currencyFormatter(averageExpenses)}}{savings|${savingsText}}`,
+                  ].join("\n"),
+                  rich: {
+                    label: { ...column, fontSize: 12, fontWeight: 500, lineHeight: 20 },
+                    income: { ...amountStyle, fill: COLOR_PROFIT },
+                    expenses: { ...amountStyle, fill: COLOR_LOSS },
+                    savings: { ...amountStyle, fill: averageSavings >= 0 ? COLOR_PROFIT : COLOR_LOSS },
+                  },
+                },
+              },
+              tooltip: {
+                trigger: "axis",
+                formatter: (params: any) => {
+                  const { data, marker, color, axisValueLabel } = params[0];
+                  const savings = data.income - data.expenses;
+                  const dot = marker.replace(color, savings >= 0 ? COLOR_PROFIT : COLOR_LOSS);
+                  const rows = [
+                    ...params.map((p: any) => ({
+                      marker: p.marker,
+                      label: p.seriesName,
+                      value: currencyFormatter(p.data[p.dimensionNames[p.encode.y[0]]]),
+                      axisIndex: p.axisIndex,
+                    })),
+                    { marker: dot, label: "Savings", value: currencyFormatter(savings), axisIndex: 0 },
+                  ];
+                  rows.sort((a, b) => a.axisIndex - b.axisIndex); // show main chart before depreciation chart
+                  return formatTooltip([{ title: axisValueLabel, rows }]);
+                },
+              },
+              legend: {
+                bottom: 0,
+              },
+              dataset: {
+                source: months,
+              },
+              axisPointer: { link: [{ xAxisIndex: "all" }] }, // sync hover position
+              ...(withDepreciation
+                ? {
+                    title: {
+                      text: "Monthly depreciation",
+                      top: "59.5%",
+                      left: fullWidthGrid.left - 5,
+                      textStyle: { fontSize: 14 },
+                    },
+                    grid: [
+                      { ...fullWidthGrid, top: "16%", height: "36%" },
+                      { ...fullWidthGrid, top: "67.5%", bottom: "13.5%" },
+                    ],
+                    xAxis: [
+                      { ...calendar, axisLabel: { show: false } },
+                      { ...calendar, gridIndex: 1 },
+                    ],
+                    yAxis: [scale, { ...scale, gridIndex: 1, splitNumber: 2 }],
+                  }
+                : {
+                    grid: { ...fullWidthGrid, top: "16%", bottom: "13.5%" },
+                    xAxis: calendar,
+                    yAxis: scale,
+                  }),
+              series: [
+                {
+                  type: "line",
+                  name: "Income",
+                  smooth: true,
+                  encode: { x: "date", y: "income" },
+                },
+                {
+                  type: "line",
+                  name: "Expenses",
+                  smooth: true,
+                  encode: { x: "date", y: "expenses" },
+                },
+                ...(withDepreciation
+                  ? [
+                      {
+                        type: "line" as const,
+                        name: "Depreciation",
+                        markPoint: {
+                          tooltip: {
+                            trigger: "item" as const,
+                            enterable: true,
+                            confine: true,
+                            extraCssText: "white-space:normal;max-width:90%;max-height:320px;overflow-y:auto",
+                            formatter: (params: unknown) => {
+                              const { marker, data } = params as ChargeTooltip;
+                              const rows = data.charges.map(
+                                ({ description, charge }) =>
+                                  `<span>${marker}${description}</span><b style="text-align:right;font-weight:700;white-space:nowrap">${chargeFormatter.format(charge)}</b>`,
+                              );
+                              return `<div style="display:grid;grid-template-columns:1fr auto;column-gap:20px;overflow-wrap:anywhere">${rows.join("")}</div>`;
+                            },
+                          },
+                          data: months
+                            .map(({ date, depreciation, newPurchases }, i) => ({
+                              name: date,
+                              coord: [date, depreciation],
+                              charges: monthlyCharges[i],
+                              value: depreciation,
+                              symbol: newPurchases ? "pin" : "circle",
+                              symbolSize: newPurchases ? 38 : 9,
+                              itemStyle: { color: newPurchases ? COLOR_BLUE : COLOR_ORANGE },
+                              label: { show: !!newPurchases, formatter: `+${newPurchases}`, color: "#fff" },
+                            }))
+                            .filter((point) => point.charges.length),
+                        },
+                        encode: { x: "date", y: "depreciation" },
+                        xAxisIndex: 1,
+                        yAxisIndex: 1,
+                        step: "end" as const,
+                        areaStyle: { opacity: 0.12 },
+                      },
+                    ]
+                  : []),
+              ],
+              onClick: (event) => {
+                if (event.seriesName === "Depreciation") {
+                  return;
+                }
+                const { date } = event.data as (typeof months)[number];
+                window.open(ledger.urlFor(`../../income_statement/?time=${date}`));
+              },
+            };
+          },
+        },
+        {
+          title: "Monthly Income by Category 💰",
+          description:
+            "Average monthly income by source. Each ring shows a more detailed breakdown of the accounts inside it.",
+          width: "50%",
+          link: "../../account/Income/?r=changes",
+          kind: "echarts",
+          spec: async ({ ledger, variables }) => {
+            const currencyFormatter = getCurrencyFormatter(variables.currency);
+            const result = await ledger.query(
+              `SELECT root(account, 4) AS account, CONVERT(SUM(position), '${variables.currency}') AS value
+               WHERE account ~ '^Income:'
+               GROUP BY account`,
+            );
+
+            const months = countMonths(ledger);
+            const accountTree = buildAccountTree(
+              result,
+              (row) => -(row.value[variables.currency] ?? 0) / months,
+              (parts, i) => parts[i],
+            );
+            // use click event on desktop, dblclick on mobile
+            const clickEvt = window.screen.width < 800 ? "onDblClick" : "onClick";
+
+            return {
+              tooltip: {
+                valueFormatter: anyFormatter(currencyFormatter),
+              },
+              series: [
+                {
+                  type: "sunburst",
+                  radius: "100%",
+                  label: {
+                    minAngle: 20,
+                  },
+                  nodeClick: false,
+                  data: accountTree.children[0]?.children ?? [],
+                },
+              ],
+              [clickEvt]: (event: ECElementEvent) => {
+                const account = "Income" + event.treePathInfo.map((i: any) => i.name).join(":");
+                const link = "../../account/{account}/?r=changes".replace("{account}", account);
+                window.open(ledger.urlFor(link));
+              },
+            };
+          },
+        },
+        {
+          title: "Monthly Expenses by Category 💸",
+          description:
+            "Average monthly spending by category. The outer ring breaks each category down into subaccounts.",
+          width: "50%",
+          link: "../../account/Expenses/?r=changes",
+          kind: "echarts",
+          spec: async ({ ledger, variables }) => {
+            const result = await ledger.query(
+              `SELECT root(account, 3) AS account, CONVERT(SUM(position), '${variables.currency}') AS value
+               WHERE account ~ '^Expenses:'
+               GROUP BY account`,
+            );
+
+            const currencyFormatter = getCurrencyFormatter(variables.currency);
+            const months = countMonths(ledger);
+            const accountTree = buildAccountTree(
+              result,
+              (row) => (row.value[variables.currency] ?? 0) / months,
+              (parts, i) => parts[i],
+            );
+            // use click event on desktop, dblclick on mobile
+            const clickEvt = window.screen.width < 800 ? "onDblClick" : "onClick";
+
+            return {
+              tooltip: {
+                valueFormatter: anyFormatter(currencyFormatter),
+              },
+              series: [
+                {
+                  type: "sunburst",
+                  radius: "100%",
+                  label: {
+                    minAngle: 20,
+                  },
+                  nodeClick: false,
+                  data: accountTree.children[0]?.children ?? [],
+                },
+              ],
+              [clickEvt]: (event: ECElementEvent) => {
+                const account = "Expenses" + event.treePathInfo.map((i: any) => i.name).join(":");
+                const link = "../../account/{account}/?r=changes".replace("{account}", account);
+                window.open(ledger.urlFor(link));
+              },
+            };
+          },
+        },
+        {
+          title: "Income Year-over-Year 💰",
+          description:
+            "Compare annual income by account, in nominal terms or at the latest year’s prices. Click a segment to explore subaccounts.",
+          width: "50%",
+          variables: [
+            {
+              name: "inflation",
+              display: "toggle",
+              options: () => ["nominal", "inflation adjusted"],
+            },
+          ],
+          kind: "react",
+          spec: ({ ledger, variables }) => {
+            return YearOverYearPanel(
+              ledger,
+              variables.currency,
+              "Income",
+              variables.inflation === "inflation adjusted",
+            );
+          },
+        },
+        {
+          title: "Expenses Year-over-Year 💸",
+          description:
+            "Compare annual spending by account, in nominal terms or at the latest year’s prices. Click a segment to explore subaccounts.",
+          width: "50%",
+          variables: [
+            {
+              name: "inflation",
+              display: "toggle",
+              options: () => ["nominal", "inflation adjusted"],
+            },
+          ],
+          kind: "react",
+          spec: ({ ledger, variables }) => {
+            return YearOverYearPanel(
+              ledger,
+              variables.currency,
+              "Expenses",
+              variables.inflation === "inflation adjusted",
+            );
+          },
+        },
+        {
+          title: "Savings Heatmap 💰",
+          description:
+            "Each row shows annual savings followed by monthly amounts. Green means income exceeded expenses. Red means spending exceeded income.",
+          link: "../../income_statement/",
+          kind: "echarts",
+          spec: async ({ panel, ledger, variables }) => {
+            const currencyFormatter = getCurrencyFormatter(variables.currency);
+            const monthFormatter = new Intl.DateTimeFormat(undefined, { month: "short" }).format;
+            const years = iterateYears(ledger.dateFirst, ledger.dateLast);
+
+            const result = await ledger.query(
+              `SELECT year, month, CONVERT(SUM(position), '${variables.currency}', LAST(date)) AS value
+               WHERE account ~ '^(Income|Expenses):'
+               GROUP BY year, month`,
+            );
+
+            // the beancount query only returns months where there was at least one matching transaction, therefore we group by month
+            const monthly: Record<string, number> = {};
+            const yearly: Record<number, number> = {};
+            for (const row of result) {
+              const savings = -(row.value[variables.currency] ?? 0);
+              monthly[`${row.year}-${row.month}`] = savings;
+              yearly[row.year] = (yearly[row.year] ?? 0) + savings;
+            }
+
+            const data: [string, number][] = [];
+            for (const year of years) {
+              data.push([`${year}`, yearly[year] ?? 0]);
+              for (let month = 1; month <= 12; month++) {
+                data.push([`${year}-${month}`, monthly[`${year}-${month}`] ?? 0]);
+              }
+            }
+            const max = Math.max(...data.map(([label, val]) => (label.includes("-") ? Math.abs(val) : 0)));
+            const maxRounded = Math.round(max * 100) / 100;
+
+            panel.height = `${120 + years.length * 50}px`;
+            return {
+              tooltip: {
+                position: "top",
+                valueFormatter: anyFormatter(currencyFormatter),
+              },
+              grid: { ...fullWidthGrid, top: 20, bottom: 100 }, // space for visualMap
+              xAxis: {
+                type: "category",
+              },
+              yAxis: {
+                type: "category",
+              },
+              visualMap: {
+                min: -maxRounded,
+                max: maxRounded,
+                calculable: true, // show handles
+                orient: "horizontal",
+                left: "center",
+                bottom: 0, // place visualMap at bottom of chart
+                itemHeight: 400, // width
+                inRange: {
+                  color: ["#af3d3d", "#fff", "#3daf46"],
+                },
+                formatter: anyFormatter(currencyFormatter),
+              },
+              series: [
+                {
+                  type: "heatmap",
+                  data: data.map(([label, value]) => {
+                    if (!label.includes("-")) {
+                      return ["Entire Year", label, value];
+                    }
+
+                    const [year, month] = label.split("-");
+                    const monthLocale = monthFormatter(new Date(parseInt(year), parseInt(month) - 1, 1));
+                    return [monthLocale, year, value];
+                  }),
+                  label: {
+                    show: true,
+                    formatter: (params: any) => currencyFormatter(params.data[2]),
+                  },
+                  emphasis: {
+                    itemStyle: {
+                      shadowBlur: 10,
+                      shadowColor: "rgba(0, 0, 0, 0.5)",
+                    },
+                  },
+                },
+              ],
+              onClick: (event) => {
+                let time = data[event.dataIndex][0];
+                if (time.includes("-")) {
+                  const [year, month] = time.split("-");
+                  time = `${year}-${month.padStart(2, "0")}`;
+                }
+                const link = "../../income_statement/?time={time}".replace("{time}", time);
+                window.open(ledger.urlFor(link));
+              },
+            };
+          },
+        },
         {
           title: "Monthly Profit and Loss 📅",
+          description:
+            "Net profit is income minus expenses for the month. Net worth is assets minus liabilities at cost, adjusted for unrealized gains and losses.",
           height: "500px",
           kind: "table",
           spec: async ({ ledger, variables }) => {
@@ -808,1502 +1484,13 @@ export default defineConfig({
       ],
     },
     {
-      name: "Assets",
+      name: "Spending",
       variables: [currencyVariable],
       panels: [
         {
-          title: "Assets 🏦",
-          width: "50%",
-          height: "400px",
-          kind: "echarts",
-          spec: async ({ ledger, variables }) => {
-            const currencyFormatter = getCurrencyFormatter(variables.currency);
-            const result = await ledger.query(
-              `SELECT currency, CONVERT(SUM(position), '${variables.currency}') as market_value
-               WHERE account_sortkey(account) ~ '^[01]'
-               GROUP BY currency
-               ORDER BY market_value`,
-            );
-
-            const data = result
-              .filter((row) => row.market_value[variables.currency])
-              .map((row) => ({ name: row.currency, value: row.market_value[variables.currency] }));
-
-            return {
-              tooltip: {
-                formatter: ({ marker, name, value, percent }: any) => {
-                  const label = String(ledger.commodities[name]?.meta.name ?? name);
-                  const amount = `${currencyFormatter(value)} (${percent.toFixed(0)}%)`;
-                  return formatTooltip([{ rows: [{ marker, label, value: amount }] }]);
-                },
-              },
-              series: [
-                {
-                  type: "pie",
-                  data,
-                },
-              ],
-            };
-          },
-        },
-        {
-          title: "Net Worth 💰",
-          width: "50%",
-          height: "400px",
-          link: "../../income_statement/",
-          kind: "echarts",
-          spec: async ({ ledger, variables }) => {
-            const currencyFormatter = getCurrencyFormatter(variables.currency);
-            const result = await ledger.query(
-              `SELECT year, month,
-               CONVERT(LAST(balance), '${variables.currency}', DATE_TRUNC('month', FIRST(date)) + INTERVAL('1 month') - INTERVAL('1 day')) AS value
-               WHERE account_sortkey(account) ~ '^[01]'
-               GROUP BY year, month`,
-            );
-            const dataset = result.map((row) => ({
-              date: `${row.year}-${row.month}`,
-              value: row.value[variables.currency],
-            }));
-            return {
-              tooltip: {
-                trigger: "axis",
-                valueFormatter: anyFormatter(currencyFormatter),
-              },
-              xAxis: {
-                type: "time",
-              },
-              yAxis: {
-                axisLabel: {
-                  formatter: currencyFormatter,
-                },
-              },
-              dataset: {
-                source: dataset,
-              },
-              series: [
-                {
-                  type: "line",
-                  smooth: true,
-                  color: TREND_POSITIVE(),
-                  areaStyle: {
-                    origin: "start",
-                    color: {
-                      type: "linear",
-                      x: 0,
-                      y: 0,
-                      x2: 0,
-                      y2: 1,
-                      colorStops: [
-                        { offset: 0, color: TREND_POSITIVE(0.4) },
-                        { offset: 1, color: TREND_POSITIVE(0) },
-                      ],
-                    },
-                  },
-                  encode: { x: "date", y: "value" },
-                },
-              ],
-              onClick: (event) => {
-                const [year, month] = (event.data as { date: string }).date.split("-");
-                const link = "../../balance_sheet/?time={time}".replace("{time}", `${year}-${month.padStart(2, "0")}`);
-                window.open(ledger.urlFor(link));
-              },
-            };
-          },
-        },
-        {
-          title: "Portfolio 📈",
-          width: "50%",
-          height: "400px",
-          kind: "echarts",
-          spec: async ({ ledger, variables }) => {
-            const currencyFormatter = getCurrencyFormatter(variables.currency);
-            const result = await ledger.query(
-              `SELECT year, month,
-               CONVERT(LAST(balance),       '${variables.currency}', DATE_TRUNC('month', FIRST(date)) + INTERVAL('1 month') - INTERVAL('1 day')) AS market_value,
-               CONVERT(COST(LAST(balance)), '${variables.currency}', DATE_TRUNC('month', FIRST(date)) + INTERVAL('1 month') - INTERVAL('1 day')) AS book_value
-               WHERE account ~ '^Assets:' AND currency != '${variables.currency}'
-               GROUP BY year, month`,
-            );
-            const dataset = result.map((row) => ({
-              date: `${row.year}-${row.month}`,
-              market_value: row.market_value[variables.currency],
-              book_value: row.book_value[variables.currency],
-            }));
-            return {
-              tooltip: {
-                trigger: "axis",
-                valueFormatter: anyFormatter(currencyFormatter),
-              },
-              legend: {
-                bottom: 0,
-              },
-              xAxis: {
-                type: "time",
-              },
-              yAxis: {
-                axisLabel: {
-                  formatter: currencyFormatter,
-                },
-              },
-              dataset: {
-                source: dataset,
-              },
-              series: [
-                {
-                  type: "line",
-                  name: "Market Value",
-                  smooth: true,
-                  encode: { x: "date", y: "market_value" },
-                },
-                {
-                  type: "line",
-                  name: "Book Value",
-                  smooth: true,
-                  encode: { x: "date", y: "book_value" },
-                },
-              ],
-              onClick: (event) => {
-                const [year, month] = (event.data as { date: string }).date.split("-");
-                const link = "../../balance_sheet/?time={time}".replace("{time}", `${year}-${month.padStart(2, "0")}`);
-                window.open(ledger.urlFor(link));
-              },
-            };
-          },
-        },
-        {
-          title: "Portfolio Gains ✨",
-          width: "50%",
-          height: "400px",
-          kind: "echarts",
-          spec: async ({ ledger, variables }) => {
-            const currencyFormatter = getCurrencyFormatter(variables.currency);
-            const result = await ledger.query(
-              `SELECT year, month,
-               CONVERT(LAST(balance),       '${variables.currency}', DATE_TRUNC('month', FIRST(date)) + INTERVAL('1 month') - INTERVAL('1 day')) AS market_value,
-               CONVERT(COST(LAST(balance)), '${variables.currency}', DATE_TRUNC('month', FIRST(date)) + INTERVAL('1 month') - INTERVAL('1 day')) AS book_value
-               WHERE account ~ '^Assets:' AND currency != '${variables.currency}'
-               GROUP BY year, month`,
-            );
-            const dataset = result.map((row) => ({
-              date: `${row.year}-${row.month}`,
-              value: row.market_value[variables.currency] - row.book_value[variables.currency],
-            }));
-
-            return {
-              tooltip: {
-                trigger: "axis",
-                valueFormatter: anyFormatter(currencyFormatter),
-              },
-              xAxis: {
-                type: "time",
-              },
-              yAxis: {
-                axisLabel: {
-                  formatter: currencyFormatter,
-                },
-              },
-              dataset: {
-                source: dataset,
-              },
-              series: [
-                {
-                  type: "line",
-                  smooth: true,
-                },
-              ],
-            };
-          },
-        },
-        {
-          title: "Asset Classes Year-over-Year 🏦",
-          width: "100%",
-          height: "400px",
-          kind: "echarts",
-          spec: async ({ ledger, variables }) => {
-            const currencyFormatter = getCurrencyFormatter(variables.currency);
-            const years = iterateYears(ledger.dateFirst, ledger.dateLast);
-
-            // This chart requires the balances grouped by year and currency.
-            // Unfortunately the `balance` column does not support GROUP BY
-            // (see https://groups.google.com/g/beancount/c/TfZJswxuIDA/m/psc2BkrBAAAJ)
-            // therefore we need to run a separate query per year.
-            const queries = await Promise.all(
-              years.map((year) =>
-                ledger.query(`SELECT currency,
-                              CONVERT(SUM(position), '${variables.currency}', ${year}-12-31) as market_value
-                              FROM CLOSE ON ${year + 1}-01-01
-                              WHERE account_sortkey(account) ~ '^[01]'
-                              GROUP BY currency`),
-              ),
-            );
-
-            const amounts: Record<string, Record<string, number>> = {};
-            const balances: Record<string, number> = {};
-            for (let i = 0; i < years.length; i++) {
-              const year = years[i];
-              const query = queries[i];
-
-              amounts[year] = {};
-              for (const row of query) {
-                if (!row.market_value[variables.currency]) {
-                  continue;
-                }
-
-                const value = row.market_value[variables.currency];
-                const assetClass = ledger.commodities[row.currency]?.meta.asset_class ?? "unknown";
-                amounts[year][assetClass] = (amounts[year][assetClass] ?? 0) + value;
-                balances[assetClass] = (balances[assetClass] ?? 0) + value;
-              }
-            }
-
-            const assetClasses = Object.entries(balances)
-              .sort(([, a], [, b]) => b - a)
-              .map(([name]) => name);
-
-            return {
-              tooltip: {
-                formatter: ({ marker, name, seriesName, value }: any) => {
-                  const sum = Object.values(amounts[name]).reduce((prev, cur) => prev + cur, 0);
-                  const amount = `${currencyFormatter(value)} (${((value / sum) * 100).toFixed(0)}%)`;
-                  return formatTooltip([{ rows: [{ marker, label: seriesName, value: amount }] }]);
-                },
-              },
-              legend: {
-                bottom: 0,
-              },
-              xAxis: {
-                data: years,
-              },
-              yAxis: {
-                axisLabel: {
-                  formatter: currencyFormatter,
-                },
-              },
-              series: assetClasses.map((assetClass) => ({
-                type: "bar",
-                name: assetClass,
-                stack: "assets",
-                data: years.map((year) => amounts[year][assetClass] ?? 0),
-              })),
-            };
-          },
-        },
-        {
-          title: "Asset Classes 🏦",
-          width: "50%",
-          height: "400px",
-          kind: "echarts",
-          variables: [
-            {
-              name: "categories",
-              display: "toggle",
-              options: () => ["All assets", "Only investments"],
-            },
-          ],
-          spec: async ({ ledger, variables }) => {
-            const currencyFormatter = getCurrencyFormatter(variables.currency);
-            const filter = variables.categories == "Only investments" ? `AND currency != '${variables.currency}'` : "";
-            const result = await ledger.query(
-              `SELECT currency, CONVERT(SUM(position), '${variables.currency}') as market_value
-               WHERE account_sortkey(account) ~ '^[01]' ${filter}
-               GROUP BY currency
-               ORDER BY market_value`,
-            );
-
-            let totalValue = 0;
-            const assetClasses: Record<string, { name: string; children: { name: string; value: number }[] }> = {};
-            for (const row of result) {
-              if (!row.market_value[variables.currency]) {
-                continue;
-              }
-
-              const ccy = row.currency;
-              const value = row.market_value[variables.currency];
-              const assetName = (ledger.commodities[ccy]?.meta.name ?? ccy) as string;
-              const assetClass = (ledger.commodities[ccy]?.meta.asset_class ?? "unknown") as string;
-              if (!(assetClass in assetClasses)) {
-                assetClasses[assetClass] = { name: assetClass, children: [] };
-              }
-              assetClasses[assetClass].children.push({ name: assetName, value });
-              totalValue += value;
-            }
-
-            return {
-              tooltip: {
-                formatter: ({ marker, name, value }: any) => {
-                  const amount = `${currencyFormatter(value)} (${((value / totalValue) * 100).toFixed(0)}%)`;
-                  return formatTooltip([{ rows: [{ marker, label: name, value: amount }] }]);
-                },
-              },
-              series: [
-                {
-                  type: "sunburst",
-                  radius: "100%",
-                  label: {
-                    minAngle: 3,
-                    width: 170,
-                    overflow: "truncate",
-                  },
-                  labelLayout: {
-                    hideOverlap: true,
-                  },
-                  data: Object.values(assetClasses),
-                },
-              ],
-            };
-          },
-        },
-        {
-          title: "Assets Allocation 🏦",
-          width: "50%",
-          height: "400px",
-          kind: "echarts",
-          variables: [
-            {
-              name: "categories",
-              display: "toggle",
-              options: () => ["All assets", "Only investments"],
-            },
-          ],
-          spec: async ({ ledger, variables }) => {
-            const currencyFormatter = getCurrencyFormatter(variables.currency);
-            const filter = variables.categories == "Only investments" ? `AND currency != '${variables.currency}'` : "";
-            const result = await ledger.query(
-              `SELECT currency, CONVERT(SUM(position), '${variables.currency}') as market_value
-               WHERE account_sortkey(account) ~ '^[01]' ${filter}
-               GROUP BY currency
-               ORDER BY market_value`,
-            );
-
-            let totalValue = 0;
-            const root: SunburstNode = { children: [] };
-            for (const row of result) {
-              if (!row.market_value[variables.currency]) {
-                continue;
-              }
-
-              const allocations = Object.entries(ledger.commodities[row.currency]?.meta ?? {}).filter(([k, _v]) =>
-                k.startsWith("asset_allocation_"),
-              ) as [string, number][];
-              if (allocations.length === 0) {
-                allocations.push(["asset_allocation_Unknown", 100]);
-              }
-
-              for (const [allocation, percentage] of allocations) {
-                const parts = allocation.substring("asset_allocation_".length).split("_");
-                let node = root;
-                for (const part of parts) {
-                  let child = node.children.find((c) => c.name == part);
-                  if (!child) {
-                    child = { name: part, children: [] };
-                    node.children.push(child);
-                  }
-                  node = child;
-                }
-
-                const value = (percentage / 100) * row.market_value[variables.currency];
-                node.value = (node.value ?? 0) + value;
-                totalValue += value;
-              }
-            }
-
-            return {
-              tooltip: {
-                formatter: ({ marker, name, value }: any) => {
-                  const amount = `${currencyFormatter(value)} (${((value / totalValue) * 100).toFixed(0)}%)`;
-                  return formatTooltip([{ rows: [{ marker, label: name, value: amount }] }]);
-                },
-              },
-              series: [
-                {
-                  type: "sunburst",
-                  radius: "100%",
-                  label: {
-                    rotate: "tangential",
-                    minAngle: 20,
-                  },
-                  labelLayout: {
-                    hideOverlap: true,
-                  },
-                  data: root.children,
-                },
-              ],
-            };
-          },
-        },
-      ],
-    },
-    {
-      name: "Income and Expenses",
-      variables: [currencyVariable],
-      panels: [
-        {
-          title: "Avg. Income per Month 💰",
-          width: "33%",
-          height: "100px",
-          link: "../../account/Income/?r=changes",
-          kind: "echarts",
-          spec: async ({ ledger, variables }) => {
-            const currencyFormatter = getCurrencyFormatter(variables.currency);
-            const result = await ledger.query(
-              `SELECT year, month, CONVERT(SUM(position), '${variables.currency}') AS value
-               WHERE account ~ '^Income:'
-               GROUP BY year, month`,
-            );
-            const dataset = result.map((row) => ({
-              date: `${row.year}-${row.month}`,
-              value: -(row.value[variables.currency] ?? 0),
-            }));
-            const avg = sumValue(dataset) / countMonths(ledger);
-            return StatChart(dataset, TREND_POSITIVE, currencyFormatter(avg), COLOR_PROFIT);
-          },
-        },
-        {
-          title: "Avg. Expenses per Month 💸",
-          width: "33%",
-          height: "100px",
-          link: "../../account/Expenses/?r=changes",
-          kind: "echarts",
-          spec: async ({ ledger, variables }) => {
-            const currencyFormatter = getCurrencyFormatter(variables.currency);
-            const result = await ledger.query(
-              `SELECT year, month, CONVERT(SUM(position), '${variables.currency}') AS value
-               WHERE account ~ '^Expenses:'
-               GROUP BY year, month`,
-            );
-            const dataset = result.map((row) => ({
-              date: `${row.year}-${row.month}`,
-              value: row.value[variables.currency] ?? 0,
-            }));
-            const avg = sumValue(dataset) / countMonths(ledger);
-            return StatChart(dataset, TREND_NEGATIVE, currencyFormatter(avg), COLOR_LOSS);
-          },
-        },
-        {
-          title: "Avg. Savings per Month ✨",
-          width: "33%",
-          height: "100px",
-          link: "../../income_statement/",
-          kind: "echarts",
-          spec: async ({ ledger, variables }) => {
-            const currencyFormatter = getCurrencyFormatter(variables.currency);
-            const percentFormatter = new Intl.NumberFormat(undefined, {
-              style: "percent",
-              maximumFractionDigits: 0,
-            }).format;
-
-            const income = await ledger.query(
-              `SELECT year, month, CONVERT(SUM(position), '${variables.currency}') AS value
-               WHERE account ~ '^Income:'
-               GROUP BY year, month`,
-            );
-            const incomeDataset = income.map((row) => ({
-              date: `${row.year}-${row.month}`,
-              value: -(row.value[variables.currency] ?? 0),
-            }));
-            const avgIncome = sumValue(incomeDataset) / countMonths(ledger);
-
-            const expenses = await ledger.query(
-              `SELECT year, month, CONVERT(SUM(position), '${variables.currency}') AS value
-               WHERE account ~ '^Expenses:'
-               GROUP BY year, month`,
-            );
-            const expensesDataset = expenses.map((row) => ({
-              date: `${row.year}-${row.month}`,
-              value: row.value[variables.currency] ?? 0,
-            }));
-            const avgExpenses = sumValue(expensesDataset) / countMonths(ledger);
-
-            const avgSavingsRate = avgIncome - avgExpenses;
-            const avgSavingsRatePercent = avgIncome === 0 ? 0 : 1 - avgExpenses / avgIncome;
-            const trend_color = avgSavingsRate >= 0 ? TREND_POSITIVE : TREND_NEGATIVE;
-
-            const incomeMap = new Map<string, number>(incomeDataset.map(({ date, value }) => [date, value]));
-            const expensesMap = new Map<string, number>(expensesDataset.map(({ date, value }) => [date, value]));
-            const allDates = new Set([...incomeMap.keys(), ...expensesMap.keys()]);
-            const savingsSeries = Array.from(allDates, (date) => ({
-              date,
-              value: (incomeMap.get(date) ?? 0) - (expensesMap.get(date) ?? 0),
-            }));
-
-            const text = `${currencyFormatter(avgSavingsRate)} (${percentFormatter(avgSavingsRatePercent)})`;
-            const textColor = avgSavingsRate >= 0 ? COLOR_PROFIT : COLOR_LOSS;
-            return StatChart(savingsSeries, trend_color, text, textColor);
-          },
-        },
-        {
-          title: "Income and Savings 📈",
-          height: "540px",
-          link: "../../income_statement/",
-          kind: "echarts",
-          variables: [
-            {
-              name: "durablePurchases",
-              label: "Durable purchases",
-              display: "toggle",
-              options: () => ["Immediate", "Depreciated", "Exclude"],
-            },
-            {
-              name: "exceptionalExpenses",
-              label: "Exceptional expenses",
-              display: "toggle",
-              options: () => ["Include", "Exclude"],
-            },
-          ],
-          spec: async ({ ledger, variables }) => {
-            const { currency } = variables;
-            const currencyFormatter = getCurrencyFormatter(currency);
-            const chargeFormatter = new Intl.NumberFormat(undefined, { style: "currency", currency });
-            const withDepreciation = variables.durablePurchases === "Depreciated";
-            const immediate = variables.durablePurchases === "Immediate";
-            const includeExceptional = variables.exceptionalExpenses === "Include";
-
-            const rows = await ledger.query<{
-              year: number;
-              month: number;
-              income: boolean;
-              total: Inventory;
-            }>(`
-              SELECT year, month, account ~ '^Income:' AS income,
-                SUM(CONVERT(position, '${currency}', date)) AS total
-              WHERE account ~ '^Income:' OR (account ~ '^Expenses:'
-                AND (${includeExceptional} OR NOT 'exceptional' IN tags)
-                AND (${immediate} OR 'exceptional' IN tags OR NOT 'durable' IN tags))
-              GROUP BY 1, 2, 3`);
-
-            function monthIndex({ year, month }: { year: number; month: number }) {
-              return year * 12 + month - 1;
-            }
-
-            function parseLifetimeMonths(depreciationPeriod: string | null) {
-              const match = String(depreciationPeriod ?? "4y")
-                .trim()
-                .match(/^([1-9]\d*)y$/i);
-              const months = Number(match?.[1]) * 12;
-              if (!Number.isSafeInteger(months)) {
-                throw new Error(
-                  `Invalid dashboard_depreciate value "${depreciationPeriod}". Use a positive whole number of years, e.g. "4y".`,
-                );
-              }
-              return months;
-            }
-
-            type DepreciationCharge = { description: string; charge: number };
-            type ChargeTooltip = { marker: string; data: { charges: DepreciationCharge[] } };
-
-            const period = iterateMonths(ledger.dateFirst, ledger.dateLast);
-            const startMonth = monthIndex(period[0]);
-            const months = period.map(({ year, month }) => ({
-              date: `${year}-${String(month).padStart(2, "0")}`,
-              depreciation: 0,
-              newPurchases: 0,
-              income: 0,
-              expenses: 0,
-            }));
-            const monthlyCharges = period.map((): DepreciationCharge[] => []);
-            for (const row of rows) {
-              const month = months[monthIndex(row) - startMonth];
-              const field = row.income ? "income" : "expenses";
-              month[field] = (row.total[currency] ?? 0) * (row.income ? -1 : 1);
-            }
-
-            if (withDepreciation) {
-              // Purchases before the selected period can still incur monthly charges.
-              const purchases = await ledger.query<{
-                description: string;
-                year: number;
-                month: number;
-                depreciation_period: string | null;
-                basis: Inventory;
-              }>(
-                `SELECT year, month, ANY_META('dashboard_depreciate') AS depreciation_period,
-                   id, description, SUM(CONVERT(position, '${currency}', date)) AS basis
-                 WHERE account ~ '^Expenses:' AND NOT 'exceptional' IN tags
-                   AND 'durable' IN tags AND date <= ${ledger.dateLast}`,
-                { time: "" },
-              );
-              for (const purchase of purchases) {
-                const offset = monthIndex(purchase) - startMonth;
-                const lifetime = parseLifetimeMonths(purchase.depreciation_period);
-                const charge = (purchase.basis[currency] ?? 0) / lifetime;
-                if (charge === 0) {
-                  continue;
-                }
-                const description = purchase.description
-                  .replace(" | ", " · ")
-                  .replaceAll("&", "&amp;")
-                  .replaceAll("<", "&lt;");
-                const end = Math.min(months.length, offset + lifetime);
-                for (let i = Math.max(0, offset); i < end; i++) {
-                  const entry = months[i];
-                  if (i === offset) {
-                    entry.newPurchases++;
-                  }
-                  monthlyCharges[i].push({ description, charge });
-                  entry.depreciation += charge;
-                  entry.expenses += charge;
-                }
-              }
-            }
-
-            if (!rows.length && !monthlyCharges.some((charges) => charges.length)) {
-              return { title: { text: "No income or expenses for this period" } };
-            }
-
-            const monthCount = countMonths(ledger);
-            const averageIncome = months.reduce((sum, month) => sum + month.income, 0) / monthCount;
-            const averageExpenses = months.reduce((sum, month) => sum + month.expenses, 0) / monthCount;
-            const averageSavings = averageIncome - averageExpenses;
-            const column = { width: 154, align: "right" as const };
-            const amountStyle = { ...column, fontSize: 21, fontWeight: 600, lineHeight: 28 };
-            const calendar = {
-              type: "time" as const,
-              axisTick: { show: false },
-              axisLine: { show: false },
-            };
-            const scale = {
-              axisLabel: { formatter: currencyFormatter },
-              splitLine: { lineStyle: { type: "dashed" as const } },
-            };
-            return {
-              color: [COLOR_PROFIT, COLOR_LOSS, COLOR_ORANGE],
-              graphic: {
-                type: "text",
-                right: 28,
-                top: 4,
-                style: {
-                  text: [
-                    "{label|Avg. monthly income}{label|Avg. monthly expenses}{label|Avg. monthly savings}",
-                    `{income|${currencyFormatter(averageIncome)}}{expenses|${currencyFormatter(averageExpenses)}}{savings|${currencyFormatter(averageSavings)}}`,
-                  ].join("\n"),
-                  rich: {
-                    label: { ...column, fontSize: 12, fontWeight: 500, lineHeight: 20 },
-                    income: { ...amountStyle, fill: COLOR_PROFIT },
-                    expenses: { ...amountStyle, fill: COLOR_LOSS },
-                    savings: { ...amountStyle, fill: averageSavings >= 0 ? COLOR_PROFIT : COLOR_LOSS },
-                  },
-                },
-              },
-              tooltip: {
-                trigger: "axis",
-                formatter: (params: any) => {
-                  const { data, marker, color, axisValueLabel } = params[0];
-                  const savings = data.income - data.expenses;
-                  const dot = marker.replace(color, savings >= 0 ? COLOR_PROFIT : COLOR_LOSS);
-                  const rows = [
-                    ...params.map((p: any) => ({
-                      marker: p.marker,
-                      label: p.seriesName,
-                      value: currencyFormatter(p.data[p.dimensionNames[p.encode.y[0]]]),
-                      axisIndex: p.axisIndex,
-                    })),
-                    { marker: dot, label: "Savings", value: currencyFormatter(savings), axisIndex: 0 },
-                  ];
-                  rows.sort((a, b) => a.axisIndex - b.axisIndex); // show main chart before depreciation chart
-                  return formatTooltip([{ title: axisValueLabel, rows }]);
-                },
-              },
-              legend: {
-                bottom: 0,
-              },
-              dataset: {
-                source: months,
-              },
-              axisPointer: { link: [{ xAxisIndex: "all" }] }, // sync hover position
-              ...(withDepreciation
-                ? {
-                    title: { text: "Monthly depreciation", top: "59.5%", left: 67, textStyle: { fontSize: 14 } },
-                    grid: [
-                      { left: 72, right: 28, top: "16%", height: "36%" },
-                      { left: 72, right: 28, top: "67.5%", bottom: "13.5%" },
-                    ],
-                    xAxis: [
-                      { ...calendar, axisLabel: { show: false } },
-                      { ...calendar, gridIndex: 1 },
-                    ],
-                    yAxis: [scale, { ...scale, gridIndex: 1, splitNumber: 2 }],
-                  }
-                : {
-                    grid: { left: 72, right: 28, top: "16%", bottom: "13.5%" },
-                    xAxis: calendar,
-                    yAxis: scale,
-                  }),
-              series: [
-                {
-                  type: "line",
-                  name: "Income",
-                  encode: { x: "date", y: "income" },
-                },
-                {
-                  type: "line",
-                  name: "Expenses",
-                  encode: { x: "date", y: "expenses" },
-                },
-                ...(withDepreciation
-                  ? [
-                      {
-                        type: "line" as const,
-                        name: "Depreciation",
-                        markPoint: {
-                          tooltip: {
-                            trigger: "item" as const,
-                            enterable: true,
-                            confine: true,
-                            extraCssText: "white-space:normal;max-width:90%;max-height:320px;overflow-y:auto",
-                            formatter: (params: unknown) => {
-                              const { marker, data } = params as ChargeTooltip;
-                              const rows = data.charges.map(
-                                ({ description, charge }) =>
-                                  `<span>${marker}${description}</span><b style="text-align:right;font-weight:700;white-space:nowrap">${chargeFormatter.format(charge)}</b>`,
-                              );
-                              return `<div style="display:grid;grid-template-columns:1fr auto;column-gap:20px;overflow-wrap:anywhere">${rows.join("")}</div>`;
-                            },
-                          },
-                          data: months
-                            .map(({ date, depreciation, newPurchases }, i) => ({
-                              name: date,
-                              coord: [date, depreciation],
-                              charges: monthlyCharges[i],
-                              value: depreciation,
-                              symbol: newPurchases ? "pin" : "circle",
-                              symbolSize: newPurchases ? 38 : 9,
-                              itemStyle: { color: newPurchases ? COLOR_BLUE : COLOR_ORANGE },
-                              label: { show: !!newPurchases, formatter: `+${newPurchases}`, color: "#fff" },
-                            }))
-                            .filter((point) => point.charges.length),
-                        },
-                        encode: { x: "date", y: "depreciation" },
-                        xAxisIndex: 1,
-                        yAxisIndex: 1,
-                        step: "end" as const,
-                        areaStyle: { opacity: 0.12 },
-                      },
-                    ]
-                  : []),
-              ],
-              onClick: (event) => {
-                if (event.seriesName === "Depreciation") {
-                  return;
-                }
-                const { date } = event.data as (typeof months)[number];
-                window.open(ledger.urlFor(`../../income_statement/?time=${date}`));
-              },
-            };
-          },
-        },
-        {
-          title: "Savings Heatmap 💰",
-          width: "100%",
-          height: "400px",
-          link: "../../income_statement/",
-          kind: "echarts",
-          spec: async ({ panel, ledger, variables }) => {
-            const currencyFormatter = getCurrencyFormatter(variables.currency);
-            const monthFormatter = new Intl.DateTimeFormat(undefined, { month: "short" }).format;
-            const years = iterateYears(ledger.dateFirst, ledger.dateLast);
-
-            const result = await ledger.query(
-              `SELECT year, month, CONVERT(SUM(position), '${variables.currency}', LAST(date)) AS value
-               WHERE account ~ '^(Income|Expenses):'
-               GROUP BY year, month`,
-            );
-
-            // the beancount query only returns months where there was at least one matching transaction, therefore we group by month
-            const monthly: Record<string, number> = {};
-            const yearly: Record<number, number> = {};
-            for (const row of result) {
-              const savings = -(row.value[variables.currency] ?? 0);
-              monthly[`${row.year}-${row.month}`] = savings;
-              yearly[row.year] = (yearly[row.year] ?? 0) + savings;
-            }
-
-            const data: [string, number][] = [];
-            for (const year of years) {
-              data.push([`${year}`, yearly[year] ?? 0]);
-              for (let month = 1; month <= 12; month++) {
-                data.push([`${year}-${month}`, monthly[`${year}-${month}`] ?? 0]);
-              }
-            }
-            const max = Math.max(...data.map(([label, val]) => (label.includes("-") ? Math.abs(val) : 0)));
-            const maxRounded = Math.round(max * 100) / 100;
-
-            panel.height = `${120 + years.length * 50}px`;
-            return {
-              tooltip: {
-                position: "top",
-                valueFormatter: anyFormatter(currencyFormatter),
-              },
-              grid: {
-                top: 20,
-                bottom: 100, // space for visualMap
-              },
-              xAxis: {
-                type: "category",
-              },
-              yAxis: {
-                type: "category",
-              },
-              visualMap: {
-                min: -maxRounded,
-                max: maxRounded,
-                calculable: true, // show handles
-                orient: "horizontal",
-                left: "center",
-                bottom: 0, // place visualMap at bottom of chart
-                itemHeight: 400, // width
-                inRange: {
-                  color: ["#af3d3d", "#fff", "#3daf46"],
-                },
-                formatter: anyFormatter(currencyFormatter),
-              },
-              series: [
-                {
-                  type: "heatmap",
-                  data: data.map(([label, value]) => {
-                    if (!label.includes("-")) {
-                      return ["Entire Year", label, value];
-                    }
-
-                    const [year, month] = label.split("-");
-                    const monthLocale = monthFormatter(new Date(parseInt(year), parseInt(month) - 1, 1));
-                    return [monthLocale, year, value];
-                  }),
-                  label: {
-                    show: true,
-                    formatter: (params: any) => currencyFormatter(params.data[2]),
-                  },
-                  emphasis: {
-                    itemStyle: {
-                      shadowBlur: 10,
-                      shadowColor: "rgba(0, 0, 0, 0.5)",
-                    },
-                  },
-                },
-              ],
-              onClick: (event) => {
-                let time = data[event.dataIndex][0];
-                if (time.includes("-")) {
-                  const [year, month] = time.split("-");
-                  time = `${year}-${month.padStart(2, "0")}`;
-                }
-                const link = "../../income_statement/?time={time}".replace("{time}", time);
-                window.open(ledger.urlFor(link));
-              },
-            };
-          },
-        },
-        {
-          title: "Expenses Calendar Heatmap 📅",
-          width: "100%",
-          height: "450px",
-          kind: "echarts",
-          spec: async ({ ledger, variables }) => {
-            const result = await ledger.query(
-              `SELECT date, root(account, 2) AS account, CONVERT(SUM(position), '${variables.currency}', LAST(date)) AS value
-              WHERE account ~ '^Expenses:'
-              GROUP BY account, date`,
-            );
-
-            // dirty hack for dark mode fix for the calendar heatmap
-            const storedThemeSetting = document.documentElement.style.colorScheme;
-            const isDarkMode =
-              storedThemeSetting == "dark" ||
-              (window.matchMedia &&
-                window.matchMedia("(prefers-color-scheme: dark)").matches &&
-                storedThemeSetting != "light");
-            const outerLineStyleColor = isDarkMode ? "lightgray" : "black";
-
-            const amounts: Record<string, number> = {};
-            const counts: Record<number, number> = {};
-
-            let maxAmount = 0;
-            for (const row of result) {
-              if (isNaN(row.value[variables.currency])) {
-                continue;
-              }
-              if (!amounts[row.date]) {
-                amounts[row.date] = row.value[variables.currency];
-              } else {
-                amounts[row.date] += row.value[variables.currency];
-              }
-              maxAmount = Math.max(maxAmount, amounts[row.date]);
-
-              const year = row.date.substring(0, 4);
-              if (!counts[year]) {
-                counts[year] = 1;
-              } else {
-                counts[year] += 1;
-              }
-            }
-            const allValues = Object.values(amounts).sort((a, b) => a - b);
-            const percentileValue = allValues[Math.floor(allValues.length * 0.95)];
-
-            const maxScaleValue = percentileValue;
-
-            let mostMentionedYearCounts = -1;
-            for (const [_year, count] of Object.entries(counts)) {
-              if (count > mostMentionedYearCounts) {
-                mostMentionedYearCounts = count;
-              }
-            }
-
-            let allYears = Object.keys(counts);
-            allYears = allYears.slice(0, 3);
-            const calendars = allYears.map((year, ind) => ({
-              left: 80,
-              right: 100,
-              top: ind * 150,
-              cellSize: [10, 15],
-              range: year,
-              splitLine: {
-                lineStyle: {
-                  color: outerLineStyleColor,
-                },
-              },
-              itemStyle: {
-                borderWidth: 0.5,
-              },
-              dayLabel: {
-                firstDay: 1,
-              },
-              yearLabel: {
-                show: true,
-                margin: 40,
-              },
-            }));
-            const seriesData = allYears.map((year, ind) => ({
-              type: "heatmap" as const,
-              coordinateSystem: "calendar" as const,
-              calendarIndex: ind,
-              data: Object.entries(amounts),
-            }));
-
-            return {
-              tooltip: {
-                position: "top",
-                formatter: function (params: any) {
-                  return (
-                    params.data[0] +
-                    ":<br/>" +
-                    "<b style='font-weight: 700'>" +
-                    params.data[1] +
-                    ` ${variables.currency}` +
-                    "</b>"
-                  );
-                },
-              },
-              visualMap: [
-                {
-                  min: 0,
-                  max: maxScaleValue,
-                  calculable: true,
-                  orient: "vertical",
-                  top: "middle",
-                  right: 10,
-                  itemHeight: 300,
-                },
-              ],
-              calendar: calendars,
-              series: seriesData,
-              onClick: (event) => {
-                const link = "../../journal/?time={time}"
-                  .replace("{time}", (event.data as string[])[0])
-                  .replace("{account}", "");
-                window.open(ledger.urlFor(link));
-              },
-            };
-          },
-        },
-        {
-          title: "Income Categories (per month) 💰",
-          width: "50%",
-          height: "400px",
-          link: "../../account/Income/?r=changes",
-          kind: "echarts",
-          spec: async ({ ledger, variables }) => {
-            const currencyFormatter = getCurrencyFormatter(variables.currency);
-            const result = await ledger.query(
-              `SELECT root(account, 4) AS account, CONVERT(SUM(position), '${variables.currency}') AS value
-               WHERE account ~ '^Income:'
-               GROUP BY account`,
-            );
-
-            const months = countMonths(ledger);
-            const accountTree = buildAccountTree(
-              result,
-              (row) => -(row.value[variables.currency] ?? 0) / months,
-              (parts, i) => parts[i],
-            );
-            // use click event on desktop, dblclick on mobile
-            const clickEvt = window.screen.width < 800 ? "onDblClick" : "onClick";
-
-            return {
-              tooltip: {
-                valueFormatter: anyFormatter(currencyFormatter),
-              },
-              series: [
-                {
-                  type: "sunburst",
-                  radius: "100%",
-                  label: {
-                    minAngle: 20,
-                  },
-                  nodeClick: false,
-                  data: accountTree.children[0]?.children ?? [],
-                },
-              ],
-              [clickEvt]: (event: ECElementEvent) => {
-                const account = "Income" + event.treePathInfo.map((i: any) => i.name).join(":");
-                const link = "../../account/{account}/?r=changes".replace("{account}", account);
-                window.open(ledger.urlFor(link));
-              },
-            };
-          },
-        },
-        {
-          title: "Expenses Categories (per month) 💸",
-          width: "50%",
-          height: "400px",
-          link: "../../account/Expenses/?r=changes",
-          kind: "echarts",
-          spec: async ({ ledger, variables }) => {
-            const result = await ledger.query(
-              `SELECT root(account, 3) AS account, CONVERT(SUM(position), '${variables.currency}') AS value
-               WHERE account ~ '^Expenses:'
-               GROUP BY account`,
-            );
-
-            const currencyFormatter = getCurrencyFormatter(variables.currency);
-            const months = countMonths(ledger);
-            const accountTree = buildAccountTree(
-              result,
-              (row) => (row.value[variables.currency] ?? 0) / months,
-              (parts, i) => parts[i],
-            );
-            // use click event on desktop, dblclick on mobile
-            const clickEvt = window.screen.width < 800 ? "onDblClick" : "onClick";
-
-            return {
-              tooltip: {
-                valueFormatter: anyFormatter(currencyFormatter),
-              },
-              series: [
-                {
-                  type: "sunburst",
-                  radius: "100%",
-                  label: {
-                    minAngle: 20,
-                  },
-                  nodeClick: false,
-                  data: accountTree.children[0]?.children ?? [],
-                },
-              ],
-              [clickEvt]: (event: ECElementEvent) => {
-                const account = "Expenses" + event.treePathInfo.map((i: any) => i.name).join(":");
-                const link = "../../account/{account}/?r=changes".replace("{account}", account);
-                window.open(ledger.urlFor(link));
-              },
-            };
-          },
-        },
-        {
-          title: "Expenses by Type 🔁",
-          width: "50%",
-          height: "400px",
-          link: "../../income_statement/",
-          kind: "echarts",
-          spec: async ({ ledger, variables }) => {
-            const currencyFormatter = getCurrencyFormatter(variables.currency);
-            // Each expense belongs to one series. Precedence is Exceptional → Durable → Recurring → Regular.
-            const queries = [
-              {
-                bql: `SELECT year, month, CONVERT(SUM(position), '${variables.currency}', LAST(date)) AS value
-                      WHERE account ~ '^Expenses:' AND 'recurring' IN tags AND NOT 'durable' IN tags AND NOT 'exceptional' IN tags
-                      GROUP BY year, month`,
-                name: "Recurring",
-                link: "../../account/Expenses/?filter=#recurring -#durable -#exceptional&time={time}",
-              },
-              {
-                bql: `SELECT year, month, CONVERT(SUM(position), '${variables.currency}', LAST(date)) AS value
-                      WHERE account ~ '^Expenses:' AND NOT 'recurring' IN tags AND NOT 'durable' IN tags AND NOT 'exceptional' IN tags
-                      GROUP BY year, month`,
-                name: "Regular",
-                link: "../../account/Expenses/?filter=-#recurring -#durable -#exceptional&time={time}",
-              },
-              {
-                bql: `SELECT year, month, CONVERT(SUM(position), '${variables.currency}', LAST(date)) AS value
-                      WHERE account ~ '^Expenses:' AND 'durable' IN tags AND NOT 'exceptional' IN tags
-                      GROUP BY year, month`,
-                name: "Durable",
-                link: "../../account/Expenses/?filter=#durable -#exceptional&time={time}",
-              },
-              {
-                bql: `SELECT year, month, CONVERT(SUM(position), '${variables.currency}', LAST(date)) AS value
-                      WHERE account ~ '^Expenses:' AND 'exceptional' IN tags
-                      GROUP BY year, month`,
-                name: "Exceptional",
-                link: "../../account/Expenses/?filter=#exceptional&time={time}",
-              },
-            ];
-
-            const months = iterateMonths(ledger.dateFirst, ledger.dateLast).map((m) => `${m.year}-${m.month}`);
-            const results = await Promise.all(
-              queries.map(async (query) => {
-                const result = await ledger.query(query.bql);
-                const dataset = result.map((row) => ({
-                  date: `${row.year}-${row.month}`,
-                  value: row.value[variables.currency],
-                }));
-
-                return {
-                  name: query.name,
-                  // stacked barcharts show empty bars if the dataset contains "holes", therefore use fillMissingRows() here
-                  dataset: fillMissingRows(dataset, "date", months, { value: 0 }),
-                };
-              }),
-            );
-
-            return {
-              tooltip: {
-                valueFormatter: anyFormatter(currencyFormatter),
-              },
-              legend: {
-                bottom: 0,
-              },
-              xAxis: {
-                type: "time",
-              },
-              yAxis: {
-                axisLabel: {
-                  formatter: currencyFormatter,
-                },
-              },
-              dataset: results.map((r) => ({ source: r.dataset })),
-              series: queries.map((query, i) => ({
-                type: "bar",
-                name: query.name,
-                stack: "expenses",
-                datasetIndex: i,
-                encode: { x: "date", y: "value" },
-              })),
-              onClick: (event) => {
-                const query = queries.find((q) => q.name === event.seriesName);
-                if (query) {
-                  const [year, month] = (event.data as { date: string }).date.split("-");
-                  const link = query.link.replace("{time}", `${year}-${month.padStart(2, "0")}`);
-                  window.open(ledger.urlFor(link));
-                }
-              },
-            };
-          },
-        },
-        {
-          title: "Food Expenses 🥐",
-          width: "50%",
-          height: "400px",
-          link: "../../account/Expenses:Food/",
-          kind: "echarts",
-          spec: async ({ ledger, variables }) => {
-            const currencyFormatter = getCurrencyFormatter(variables.currency);
-            const result = await ledger.query(
-              `SELECT year, month, CONVERT(SUM(position), '${variables.currency}', LAST(date)) AS value
-               WHERE account ~ '^Expenses:Food:'
-               GROUP BY year, month`,
-            );
-            const dataset = result.map((row) => ({
-              date: `${row.year}-${row.month}`,
-              value: row.value[variables.currency],
-            }));
-
-            return {
-              tooltip: {
-                valueFormatter: anyFormatter(currencyFormatter),
-              },
-              xAxis: {
-                type: "time",
-              },
-              yAxis: {
-                axisLabel: {
-                  formatter: currencyFormatter,
-                },
-              },
-              dataset: {
-                source: dataset,
-              },
-              series: [
-                {
-                  type: "line",
-                  name: "Expenses",
-                  smooth: true,
-                  encode: { x: "date", y: "value" },
-                },
-              ],
-              onClick: (event) => {
-                const [year, month] = (event.data as { date: string }).date.split("-");
-                const link = "../../account/Expenses:Food/?time={time}".replace(
-                  "{time}",
-                  `${year}-${month.padStart(2, "0")}`,
-                );
-                window.open(ledger.urlFor(link));
-              },
-            };
-          },
-        },
-        {
-          title: "Income Year-Over-Year 💰",
-          width: "50%",
-          variables: [
-            {
-              name: "inflation",
-              display: "toggle",
-              options: () => ["nominal", "inflation adjusted"],
-            },
-          ],
-          kind: "react",
-          spec: ({ ledger, variables }) => {
-            return YearOverYearPanel(
-              ledger,
-              variables.currency,
-              "Income",
-              variables.inflation === "inflation adjusted",
-            );
-          },
-        },
-        {
-          title: "Expenses Year-Over-Year 💸",
-          width: "50%",
-          variables: [
-            {
-              name: "inflation",
-              display: "toggle",
-              options: () => ["nominal", "inflation adjusted"],
-            },
-          ],
-          kind: "react",
-          spec: ({ ledger, variables }) => {
-            return YearOverYearPanel(
-              ledger,
-              variables.currency,
-              "Expenses",
-              variables.inflation === "inflation adjusted",
-            );
-          },
-        },
-        {
-          title: "Durable and Exceptional Expenses",
-          width: "100%",
-          height: "400px",
-          kind: "table",
-          spec: async ({ ledger }) => {
-            type Row = {
-              date: string;
-              payee: string | null;
-              narration: string;
-              durable: boolean;
-              position: Position;
-            };
-            const rows = await ledger.query<Row>(
-              `SELECT date, payee, narration, NOT 'exceptional' IN tags AS durable, position
-               WHERE account ~ '^Expenses:' AND ('durable' IN tags OR 'exceptional' IN tags)
-               ORDER BY number DESC, date DESC`,
-            );
-
-            const table: TableSpec<Row> = {
-              columns: [
-                { field: "date", headerName: "Date", minWidth: 110 },
-                {
-                  field: "durable",
-                  headerName: "Type",
-                  minWidth: 140,
-                  valueGetter: (_, row) => (row.durable ? "Durable" : "Exceptional"),
-                },
-                { field: "payee", headerName: "Payee", flex: 0.5 },
-                { field: "narration", headerName: "Description", flex: 1 },
-                {
-                  field: "position",
-                  headerName: "Amount",
-                  align: "right",
-                  headerAlign: "right",
-                  minWidth: 200,
-                  valueGetter: (_value, row) => row.position.units.number,
-                  valueFormatter: (_value, row) =>
-                    getCurrencyFormatter(row.position.units.currency)(row.position.units.number),
-                },
-              ],
-              rows: rows.map((row, i) => ({ ...row, id: i })),
-            };
-            return table;
-          },
-        },
-      ],
-    },
-    {
-      name: "Travelling",
-      variables: [currencyVariable],
-      panels: [
-        {
-          title: "Travel Costs per Year 📅",
-          width: "100%",
-          height: "400px",
-          link: "../../income_statement/?filter=#travel",
-          kind: "echarts",
-          spec: async ({ ledger, variables }) => {
-            const currencyFormatter = getCurrencyFormatter(variables.currency);
-            const result = await ledger.query<{ tags: string[]; value: Amount }>(
-              `SELECT tags, CONVERT(position, '${variables.currency}', date) AS value
-               WHERE account ~ '^Expenses:' AND 'travel' IN tags
-               ORDER BY date DESC`,
-            );
-
-            function parseTag(tags: string[]) {
-              for (const tag of tags) {
-                const m = tag.match(/-(\d{4})/);
-                if (m) {
-                  return { tag, year: parseInt(m[1]) };
-                }
-              }
-              return { tag: "unknown", year: 0 };
-            }
-
-            const dataset: Record<number, Record<string, number>> = {}; // ex. {2025: {"_date": 2025, "_sum": 8, "trip-chicago-2025": 5, "trip-paris-2025": 3}}
-            const tags: string[] = []; // sorted by the last transaction date of a tag
-            for (const row of result) {
-              const { tag, year } = parseTag(row.tags);
-              if (!(year in dataset)) {
-                dataset[year] = { _date: year, _sum: 0 };
-              }
-              if (!tags.includes(tag)) {
-                tags.push(tag);
-              }
-              dataset[year][tag] = (dataset[year][tag] ?? 0) + row.value.number;
-              dataset[year]["_sum"] += row.value.number;
-            }
-
-            const series: BarSeriesOption[] = [...tags].reverse().map((tag) => ({
-              type: "bar",
-              name: tag,
-              stack: "total",
-              encode: { x: "_date", y: tag },
-              barMaxWidth: 100,
-            }));
-
-            // add synthetic series with value=0 and label=sum
-            series.push({
-              type: "bar",
-              stack: "total",
-              data: Object.keys(dataset).map((year) => [parseInt(year), 0]),
-              label: {
-                show: true,
-                position: "top",
-                formatter: ({ value }) => currencyFormatter(dataset[(value as [number, number])[0]]["_sum"]),
-              },
-              tooltip: {
-                show: false,
-              },
-            });
-
-            return {
-              tooltip: {
-                valueFormatter: anyFormatter(currencyFormatter),
-              },
-              xAxis: {
-                type: "category",
-              },
-              yAxis: {
-                axisLabel: {
-                  formatter: currencyFormatter,
-                },
-              },
-              dataset: {
-                source: Object.values(dataset),
-                // required because not every row contains all tags
-                dimensions: ["_date", ...tags],
-              },
-              series,
-              onClick: (event) => {
-                const link = "../../account/Expenses/?filter=#{tag}".replace("{tag}", event.seriesName as string);
-                window.open(ledger.urlFor(link));
-              },
-            };
-          },
-        },
-        {
-          title: "Destinations ✈️",
-          width: "100%",
-          height: "150px",
-          link: "../../income_statement/?filter=#travel",
-          kind: "echarts",
-          spec: async ({ panel, ledger, variables }) => {
-            const currencyFormatter = getCurrencyFormatter(variables.currency);
-            const result = await ledger.query<{ tags: string[]; value: Amount }>(
-              `SELECT tags, CONVERT(position, '${variables.currency}', date) AS value
-               WHERE account ~ '^Expenses:' AND 'travel' IN tags
-               ORDER BY date DESC`,
-            );
-
-            const tags: string[] = [];
-            const amounts: Record<string, number> = {};
-            for (const row of result) {
-              const tag = row.tags.find((tag) => tag.match(/-\d{4}/)) ?? "unknown";
-              if (!(tag in amounts)) {
-                tags.push(tag);
-                amounts[tag] = 0;
-              }
-              amounts[tag] += row.value.number;
-            }
-
-            const dataset = tags.map((tag) => ({ tag, value: amounts[tag] }));
-
-            panel.height = `${20 + dataset.length * 30}px`;
-            return {
-              dataset: {
-                source: dataset,
-              },
-              tooltip: {
-                valueFormatter: anyFormatter(currencyFormatter),
-              },
-              grid: {
-                containLabel: true,
-                left: 0,
-                top: 10,
-                bottom: 10,
-              },
-              xAxis: {
-                type: "value",
-                axisLabel: {
-                  formatter: currencyFormatter,
-                },
-              },
-              yAxis: {
-                type: "category",
-              },
-              series: [
-                {
-                  type: "bar",
-                  encode: { x: "value", y: "tag" },
-                  label: {
-                    show: true,
-                    position: "right",
-                    formatter: (params: any) => currencyFormatter(params.value.value),
-                  },
-                },
-              ],
-              onClick: (event) => {
-                const link = "../../account/Expenses/?filter=#{tag}".replace("{tag}", event.name);
-                window.open(ledger.urlFor(link));
-              },
-            };
-          },
-        },
-      ],
-    },
-    {
-      name: "Sankey",
-      variables: [currencyVariable],
-      panels: [
-        {
-          title: "Sankey (per month) 💸",
-          width: "100%",
+          title: "Monthly Money Flow 💸",
+          description:
+            "Follow average monthly income from its sources to expenses and any savings. Wider bands represent larger amounts. Raise the minimum to hide smaller flows.",
           height: "800px",
           link: "../../income_statement/",
           kind: "echarts",
@@ -2311,7 +1498,6 @@ export default defineConfig({
             {
               name: "display",
               label: "Show",
-              default: "Income and Expenses",
               style: {
                 width: 200,
               },
@@ -2433,17 +1619,606 @@ export default defineConfig({
             };
           },
         },
+        {
+          title: "Expenses by Type 🔁",
+          description:
+            "Each monthly bar counts expenses once. The #exceptional tag takes priority over #durable, then #recurring. Everything else counts as Everyday.",
+          link: "../../income_statement/",
+          kind: "echarts",
+          spec: async ({ ledger, variables }) => {
+            const currencyFormatter = getCurrencyFormatter(variables.currency);
+            // Each expense belongs to one series. Precedence is Exceptional → Durable → Recurring → Everyday.
+            const queries = [
+              {
+                bql: `SELECT year, month, CONVERT(SUM(position), '${variables.currency}', LAST(date)) AS value
+                      WHERE account ~ '^Expenses:' AND 'recurring' IN tags AND NOT 'durable' IN tags AND NOT 'exceptional' IN tags
+                      GROUP BY year, month`,
+                name: "Recurring",
+                link: "../../account/Expenses/?filter=#recurring -#durable -#exceptional&time={time}",
+              },
+              {
+                bql: `SELECT year, month, CONVERT(SUM(position), '${variables.currency}', LAST(date)) AS value
+                      WHERE account ~ '^Expenses:' AND NOT 'recurring' IN tags AND NOT 'durable' IN tags AND NOT 'exceptional' IN tags
+                      GROUP BY year, month`,
+                name: "Everyday",
+                link: "../../account/Expenses/?filter=-#recurring -#durable -#exceptional&time={time}",
+              },
+              {
+                bql: `SELECT year, month, CONVERT(SUM(position), '${variables.currency}', LAST(date)) AS value
+                      WHERE account ~ '^Expenses:' AND 'durable' IN tags AND NOT 'exceptional' IN tags
+                      GROUP BY year, month`,
+                name: "Durable",
+                link: "../../account/Expenses/?filter=#durable -#exceptional&time={time}",
+              },
+              {
+                bql: `SELECT year, month, CONVERT(SUM(position), '${variables.currency}', LAST(date)) AS value
+                      WHERE account ~ '^Expenses:' AND 'exceptional' IN tags
+                      GROUP BY year, month`,
+                name: "Exceptional",
+                link: "../../account/Expenses/?filter=#exceptional&time={time}",
+              },
+            ];
+
+            const months = iterateMonths(ledger.dateFirst, ledger.dateLast).map((m) => `${m.year}-${m.month}`);
+            const results = await Promise.all(
+              queries.map(async (query) => {
+                const result = await ledger.query(query.bql);
+                const dataset = result.map((row) => ({
+                  date: `${row.year}-${row.month}`,
+                  value: row.value[variables.currency],
+                }));
+
+                return {
+                  name: query.name,
+                  // stacked barcharts show empty bars if the dataset contains "holes", therefore use fillMissingRows() here
+                  dataset: fillMissingRows(dataset, "date", months, { value: 0 }),
+                };
+              }),
+            );
+
+            return {
+              tooltip: {
+                valueFormatter: anyFormatter(currencyFormatter),
+              },
+              legend: {
+                bottom: 0,
+              },
+              grid: fullWidthGrid,
+              xAxis: {
+                type: "time",
+              },
+              yAxis: {
+                axisLabel: {
+                  formatter: currencyFormatter,
+                },
+              },
+              dataset: results.map((r) => ({ source: r.dataset })),
+              series: queries.map((query, i) => ({
+                type: "bar",
+                name: query.name,
+                stack: "expenses",
+                datasetIndex: i,
+                encode: { x: "date", y: "value" },
+              })),
+              onClick: (event) => {
+                const query = queries.find((q) => q.name === event.seriesName);
+                if (query) {
+                  const [year, month] = (event.data as { date: string }).date.split("-");
+                  const link = query.link.replace("{time}", `${year}-${month.padStart(2, "0")}`);
+                  window.open(ledger.urlFor(link));
+                }
+              },
+            };
+          },
+        },
+        {
+          title: "Daily Spending Calendar 📅",
+          description:
+            "Darker squares mark higher daily spending. The color scale tops out at the 95th percentile. Click a day to open its journal entries.",
+          height: "450px",
+          kind: "echarts",
+          spec: async ({ ledger, variables }) => {
+            const result = await ledger.query(
+              `SELECT date, root(account, 2) AS account, CONVERT(SUM(position), '${variables.currency}', LAST(date)) AS value
+              WHERE account ~ '^Expenses:'
+              GROUP BY account, date`,
+            );
+
+            // dirty hack for dark mode fix for the calendar heatmap
+            const storedThemeSetting = document.documentElement.style.colorScheme;
+            const isDarkMode =
+              storedThemeSetting == "dark" ||
+              (window.matchMedia &&
+                window.matchMedia("(prefers-color-scheme: dark)").matches &&
+                storedThemeSetting != "light");
+            const outerLineStyleColor = isDarkMode ? "lightgray" : "black";
+
+            const amounts: Record<string, number> = {};
+            const counts: Record<number, number> = {};
+
+            let maxAmount = 0;
+            for (const row of result) {
+              if (isNaN(row.value[variables.currency])) {
+                continue;
+              }
+              if (!amounts[row.date]) {
+                amounts[row.date] = row.value[variables.currency];
+              } else {
+                amounts[row.date] += row.value[variables.currency];
+              }
+              maxAmount = Math.max(maxAmount, amounts[row.date]);
+
+              const year = row.date.substring(0, 4);
+              if (!counts[year]) {
+                counts[year] = 1;
+              } else {
+                counts[year] += 1;
+              }
+            }
+            const allValues = Object.values(amounts).sort((a, b) => a - b);
+            const percentileValue = allValues[Math.floor(allValues.length * 0.95)];
+
+            const maxScaleValue = percentileValue;
+
+            let mostMentionedYearCounts = -1;
+            for (const [_year, count] of Object.entries(counts)) {
+              if (count > mostMentionedYearCounts) {
+                mostMentionedYearCounts = count;
+              }
+            }
+
+            let allYears = Object.keys(counts);
+            allYears = allYears.slice(0, 3);
+            const calendars = allYears.map((year, ind) => ({
+              left: 80,
+              right: 100,
+              top: ind * 150,
+              cellSize: [10, 15],
+              range: year,
+              splitLine: {
+                lineStyle: {
+                  color: outerLineStyleColor,
+                },
+              },
+              itemStyle: {
+                borderWidth: 0.5,
+              },
+              dayLabel: {
+                firstDay: 1,
+              },
+              yearLabel: {
+                show: true,
+                margin: 40,
+              },
+            }));
+            const seriesData = allYears.map((year, ind) => ({
+              type: "heatmap" as const,
+              coordinateSystem: "calendar" as const,
+              calendarIndex: ind,
+              data: Object.entries(amounts),
+            }));
+
+            return {
+              tooltip: {
+                position: "top",
+                formatter: function (params: any) {
+                  return (
+                    params.data[0] +
+                    ":<br/>" +
+                    "<b style='font-weight: 700'>" +
+                    params.data[1] +
+                    ` ${variables.currency}` +
+                    "</b>"
+                  );
+                },
+              },
+              visualMap: [
+                {
+                  min: 0,
+                  max: maxScaleValue,
+                  calculable: true,
+                  orient: "vertical",
+                  top: "middle",
+                  right: 10,
+                  itemHeight: 300,
+                },
+              ],
+              calendar: calendars,
+              series: seriesData,
+              onClick: (event) => {
+                const link = "../../journal/?time={time}"
+                  .replace("{time}", (event.data as string[])[0])
+                  .replace("{account}", "");
+                window.open(ledger.urlFor(link));
+              },
+            };
+          },
+        },
+        {
+          title: "Durable and Exceptional Expenses",
+          description:
+            "Expenses tagged #durable or #exceptional, largest amounts first. Each amount uses the original currency.",
+          kind: "table",
+          spec: async ({ ledger }) => {
+            type Row = {
+              date: string;
+              payee: string | null;
+              narration: string;
+              durable: boolean;
+              position: Position;
+            };
+            const rows = await ledger.query<Row>(
+              `SELECT date, payee, narration, NOT 'exceptional' IN tags AS durable, position
+               WHERE account ~ '^Expenses:' AND ('durable' IN tags OR 'exceptional' IN tags)
+               ORDER BY number DESC, date DESC`,
+            );
+
+            const table: TableSpec<Row> = {
+              columns: [
+                { field: "date", headerName: "Date", minWidth: 110 },
+                {
+                  field: "durable",
+                  headerName: "Type",
+                  minWidth: 140,
+                  valueGetter: (_, row) => (row.durable ? "Durable" : "Exceptional"),
+                },
+                { field: "payee", headerName: "Payee", flex: 0.5 },
+                { field: "narration", headerName: "Description", flex: 1 },
+                {
+                  field: "position",
+                  headerName: "Amount",
+                  align: "right",
+                  headerAlign: "right",
+                  minWidth: 200,
+                  valueGetter: (_value, row) => row.position.units.number,
+                  valueFormatter: (_value, row) =>
+                    getCurrencyFormatter(row.position.units.currency)(row.position.units.number),
+                },
+              ],
+              rows: rows.map((row, i) => ({ ...row, id: i })),
+            };
+            return table;
+          },
+        },
       ],
     },
     {
-      name: "Projection",
+      name: "Wealth & Investments",
       variables: [currencyVariable],
       panels: [
         {
-          title: "Net Worth 💰",
-          width: "100%",
-          height: "400px",
-          link: "../../income_statement/",
+          title: "Portfolio Value 📈",
+          description:
+            "Compare month-end market value with book value for assets held in units other than the selected currency.",
+          width: "50%",
+          kind: "echarts",
+          spec: async ({ ledger, variables }) => {
+            const currencyFormatter = getCurrencyFormatter(variables.currency);
+            const result = await ledger.query(
+              `SELECT year, month,
+               CONVERT(LAST(balance),       '${variables.currency}', DATE_TRUNC('month', FIRST(date)) + INTERVAL('1 month') - INTERVAL('1 day')) AS market_value,
+               CONVERT(COST(LAST(balance)), '${variables.currency}', DATE_TRUNC('month', FIRST(date)) + INTERVAL('1 month') - INTERVAL('1 day')) AS book_value
+               WHERE account ~ '^Assets:' AND currency != '${variables.currency}'
+               GROUP BY year, month`,
+            );
+            const dataset = result.map((row) => ({
+              date: `${row.year}-${row.month}`,
+              market_value: row.market_value[variables.currency],
+              book_value: row.book_value[variables.currency],
+            }));
+            return {
+              tooltip: {
+                trigger: "axis",
+                valueFormatter: anyFormatter(currencyFormatter),
+              },
+              legend: {
+                bottom: 0,
+              },
+              grid: { left: 72, right: 24 },
+              xAxis: {
+                type: "time",
+              },
+              yAxis: {
+                axisLabel: {
+                  formatter: currencyFormatter,
+                },
+              },
+              dataset: {
+                source: dataset,
+              },
+              series: [
+                {
+                  type: "line",
+                  name: "Market Value",
+                  smooth: true,
+                  encode: { x: "date", y: "market_value" },
+                },
+                {
+                  type: "line",
+                  name: "Book Value",
+                  smooth: true,
+                  encode: { x: "date", y: "book_value" },
+                },
+              ],
+              onClick: (event) => {
+                const [year, month] = (event.data as { date: string }).date.split("-");
+                const link = "../../balance_sheet/?time={time}".replace("{time}", `${year}-${month.padStart(2, "0")}`);
+                window.open(ledger.urlFor(link));
+              },
+            };
+          },
+        },
+        {
+          title: "Portfolio Gains ✨",
+          description:
+            "Unrealized gains or losses at each month-end equal the portfolio’s market value minus its book value.",
+          width: "50%",
+          kind: "echarts",
+          spec: async ({ ledger, variables }) => {
+            const currencyFormatter = getCurrencyFormatter(variables.currency);
+            const result = await ledger.query(
+              `SELECT year, month,
+               CONVERT(LAST(balance),       '${variables.currency}', DATE_TRUNC('month', FIRST(date)) + INTERVAL('1 month') - INTERVAL('1 day')) AS market_value,
+               CONVERT(COST(LAST(balance)), '${variables.currency}', DATE_TRUNC('month', FIRST(date)) + INTERVAL('1 month') - INTERVAL('1 day')) AS book_value
+               WHERE account ~ '^Assets:' AND currency != '${variables.currency}'
+               GROUP BY year, month`,
+            );
+            const dataset = result.map((row) => ({
+              date: `${row.year}-${row.month}`,
+              value: row.market_value[variables.currency] - row.book_value[variables.currency],
+            }));
+
+            return {
+              tooltip: {
+                trigger: "axis",
+                valueFormatter: anyFormatter(currencyFormatter),
+              },
+              grid: { left: 72, right: 24 },
+              xAxis: {
+                type: "time",
+              },
+              yAxis: {
+                axisLabel: {
+                  formatter: currencyFormatter,
+                },
+              },
+              dataset: {
+                source: dataset,
+              },
+              series: [
+                {
+                  type: "line",
+                  smooth: true,
+                },
+              ],
+            };
+          },
+        },
+        {
+          title: "Asset Allocation 🏦",
+          description:
+            "Each holding’s allocation percentages split its market value across categories such as equities and bonds. Hover to see each category’s value and share.",
+          width: "50%",
+          kind: "echarts",
+          variables: [
+            {
+              name: "categories",
+              display: "toggle",
+              options: () => ["All assets", "Only investments"],
+            },
+          ],
+          spec: async ({ ledger, variables }) => {
+            const currencyFormatter = getCurrencyFormatter(variables.currency);
+            const filter = variables.categories == "Only investments" ? `AND currency != '${variables.currency}'` : "";
+            const result = await ledger.query(
+              `SELECT currency, CONVERT(SUM(position), '${variables.currency}') as market_value
+               WHERE account_sortkey(account) ~ '^[01]' ${filter}
+               GROUP BY currency
+               ORDER BY market_value`,
+            );
+
+            let totalValue = 0;
+            const root: SunburstNode = { children: [] };
+            for (const row of result) {
+              if (!row.market_value[variables.currency]) {
+                continue;
+              }
+
+              const allocations = Object.entries(ledger.commodities[row.currency]?.meta ?? {}).filter(([k, _v]) =>
+                k.startsWith("asset_allocation_"),
+              ) as [string, number][];
+              if (allocations.length === 0) {
+                allocations.push(["asset_allocation_Unknown", 100]);
+              }
+
+              for (const [allocation, percentage] of allocations) {
+                const parts = allocation.substring("asset_allocation_".length).split("_");
+                let node = root;
+                for (const part of parts) {
+                  let child = node.children.find((c) => c.name == part);
+                  if (!child) {
+                    child = { name: part, children: [] };
+                    node.children.push(child);
+                  }
+                  node = child;
+                }
+
+                const value = (percentage / 100) * row.market_value[variables.currency];
+                node.value = (node.value ?? 0) + value;
+                totalValue += value;
+              }
+            }
+
+            return {
+              tooltip: {
+                formatter: ({ marker, name, value }: any) => {
+                  const amount = `${currencyFormatter(value)} (${((value / totalValue) * 100).toFixed(0)}%)`;
+                  return formatTooltip([{ rows: [{ marker, label: name, value: amount }] }]);
+                },
+              },
+              series: [
+                {
+                  type: "sunburst",
+                  radius: "100%",
+                  label: {
+                    rotate: "tangential",
+                    minAngle: 20,
+                  },
+                  labelLayout: {
+                    hideOverlap: true,
+                  },
+                  data: root.children,
+                },
+              ],
+            };
+          },
+        },
+        {
+          title: "Asset Classes 🏦",
+          description:
+            "The inner ring groups holdings by asset class. The outer ring shows each holding’s market value. Hover to see its share of the total.",
+          width: "50%",
+          kind: "echarts",
+          variables: [
+            {
+              name: "categories",
+              display: "toggle",
+              options: () => ["All assets", "Only investments"],
+            },
+          ],
+          spec: async ({ ledger, variables }) => {
+            const currencyFormatter = getCurrencyFormatter(variables.currency);
+            const filter = variables.categories == "Only investments" ? `AND currency != '${variables.currency}'` : "";
+            const result = await ledger.query(
+              `SELECT currency, CONVERT(SUM(position), '${variables.currency}') as market_value
+               WHERE account_sortkey(account) ~ '^[01]' ${filter}
+               GROUP BY currency
+               ORDER BY market_value`,
+            );
+
+            let totalValue = 0;
+            const assetClasses: Record<string, { name: string; children: { name: string; value: number }[] }> = {};
+            for (const row of result) {
+              if (!row.market_value[variables.currency]) {
+                continue;
+              }
+
+              const ccy = row.currency;
+              const value = row.market_value[variables.currency];
+              const assetName = (ledger.commodities[ccy]?.meta.name ?? ccy) as string;
+              const assetClass = (ledger.commodities[ccy]?.meta.asset_class ?? "unknown") as string;
+              if (!(assetClass in assetClasses)) {
+                assetClasses[assetClass] = { name: assetClass, children: [] };
+              }
+              assetClasses[assetClass].children.push({ name: assetName, value });
+              totalValue += value;
+            }
+
+            return {
+              tooltip: {
+                formatter: ({ marker, name, value }: any) => {
+                  const amount = `${currencyFormatter(value)} (${((value / totalValue) * 100).toFixed(0)}%)`;
+                  return formatTooltip([{ rows: [{ marker, label: name, value: amount }] }]);
+                },
+              },
+              series: [
+                {
+                  type: "sunburst",
+                  radius: "100%",
+                  label: {
+                    minAngle: 3,
+                    width: 170,
+                    overflow: "truncate",
+                  },
+                  labelLayout: {
+                    hideOverlap: true,
+                  },
+                  data: Object.values(assetClasses),
+                },
+              ],
+            };
+          },
+        },
+        {
+          title: "Asset Classes Year-over-Year 🏦",
+          description:
+            "Each bar shows year-end market values by asset class. Liabilities reduce the balance of their class, so some segments can fall below zero.",
+          kind: "echarts",
+          spec: async ({ ledger, variables }) => {
+            const currencyFormatter = getCurrencyFormatter(variables.currency);
+            const years = iterateYears(ledger.dateFirst, ledger.dateLast);
+
+            // This chart requires the balances grouped by year and currency.
+            // Unfortunately the `balance` column does not support GROUP BY
+            // (see https://groups.google.com/g/beancount/c/TfZJswxuIDA/m/psc2BkrBAAAJ)
+            // therefore we need to run a separate query per year.
+            const queries = await Promise.all(
+              years.map((year) =>
+                ledger.query(`SELECT currency,
+                              CONVERT(SUM(position), '${variables.currency}', ${year}-12-31) as market_value
+                              FROM CLOSE ON ${year + 1}-01-01
+                              WHERE account_sortkey(account) ~ '^[01]'
+                              GROUP BY currency`),
+              ),
+            );
+
+            const amounts: Record<string, Record<string, number>> = {};
+            const balances: Record<string, number> = {};
+            for (let i = 0; i < years.length; i++) {
+              const year = years[i];
+              const query = queries[i];
+
+              amounts[year] = {};
+              for (const row of query) {
+                if (!row.market_value[variables.currency]) {
+                  continue;
+                }
+
+                const value = row.market_value[variables.currency];
+                const assetClass = ledger.commodities[row.currency]?.meta.asset_class ?? "unknown";
+                amounts[year][assetClass] = (amounts[year][assetClass] ?? 0) + value;
+                balances[assetClass] = (balances[assetClass] ?? 0) + value;
+              }
+            }
+
+            const assetClasses = Object.entries(balances)
+              .sort(([, a], [, b]) => b - a)
+              .map(([name]) => name);
+
+            return {
+              tooltip: {
+                formatter: ({ marker, name, seriesName, value }: any) => {
+                  const sum = Object.values(amounts[name]).reduce((prev, cur) => prev + cur, 0);
+                  const amount = `${currencyFormatter(value)} (${((value / sum) * 100).toFixed(0)}%)`;
+                  return formatTooltip([{ rows: [{ marker, label: seriesName, value: amount }] }]);
+                },
+              },
+              legend: {
+                bottom: 0,
+              },
+              grid: fullWidthGrid,
+              xAxis: {
+                data: years,
+              },
+              yAxis: {
+                axisLabel: {
+                  formatter: currencyFormatter,
+                },
+              },
+              series: assetClasses.map((assetClass) => ({
+                type: "bar",
+                name: assetClass,
+                stack: "assets",
+                data: years.map((year) => amounts[year][assetClass] ?? 0),
+              })),
+            };
+          },
+        },
+        {
+          title: "Net Worth Projection 💰",
+          description:
+            "The dashed line projects net worth two years from the latest balance. It uses the average monthly change excluding transactions tagged #wedding or #weddinggift.",
+          link: "../../balance_sheet/",
           kind: "echarts",
           spec: async ({ ledger, variables }) => {
             const currencyFormatter = getCurrencyFormatter(variables.currency);
@@ -2504,6 +2279,7 @@ export default defineConfig({
               legend: {
                 bottom: 0,
               },
+              grid: fullWidthGrid,
               xAxis: {
                 type: "time",
               },
@@ -2548,6 +2324,164 @@ export default defineConfig({
                 }
                 const [year, month] = (event.data as { date: string }).date.split("-");
                 const link = "../../balance_sheet/?time={time}".replace("{time}", `${year}-${month.padStart(2, "0")}`);
+                window.open(ledger.urlFor(link));
+              },
+            };
+          },
+        },
+      ],
+    },
+
+    {
+      name: "Travel",
+      variables: [currencyVariable],
+      panels: [
+        {
+          title: "Annual Travel Costs 📅",
+          description:
+            "Each bar totals #travel expenses for the year in the trip tag. Each segment represents one trip, even if you paid for it in another year.",
+          link: "../../income_statement/?filter=#travel",
+          kind: "echarts",
+          spec: async ({ ledger, variables }) => {
+            const currencyFormatter = getCurrencyFormatter(variables.currency);
+            const result = await ledger.query<{ tags: string[]; value: Amount }>(
+              `SELECT tags, CONVERT(position, '${variables.currency}', date) AS value
+               WHERE account ~ '^Expenses:' AND 'travel' IN tags
+               ORDER BY date DESC`,
+            );
+
+            function parseTag(tags: string[]) {
+              for (const tag of tags) {
+                const m = tag.match(/-(\d{4})/);
+                if (m) {
+                  return { tag, year: parseInt(m[1]) };
+                }
+              }
+              return { tag: "unknown", year: 0 };
+            }
+
+            const dataset: Record<number, Record<string, number>> = {}; // ex. {2025: {"_date": 2025, "_sum": 8, "trip-chicago-2025": 5, "trip-paris-2025": 3}}
+            const tags: string[] = []; // sorted by the last transaction date of a tag
+            for (const row of result) {
+              const { tag, year } = parseTag(row.tags);
+              if (!(year in dataset)) {
+                dataset[year] = { _date: year, _sum: 0 };
+              }
+              if (!tags.includes(tag)) {
+                tags.push(tag);
+              }
+              dataset[year][tag] = (dataset[year][tag] ?? 0) + row.value.number;
+              dataset[year]["_sum"] += row.value.number;
+            }
+
+            const series: BarSeriesOption[] = [...tags].reverse().map((tag) => ({
+              type: "bar",
+              name: tag,
+              stack: "total",
+              encode: { x: "_date", y: tag },
+              barMaxWidth: 100,
+            }));
+
+            // add synthetic series with value=0 and label=sum
+            series.push({
+              type: "bar",
+              stack: "total",
+              data: Object.keys(dataset).map((year) => [parseInt(year), 0]),
+              label: {
+                show: true,
+                position: "top",
+                formatter: ({ value }) => currencyFormatter(dataset[(value as [number, number])[0]]["_sum"]),
+              },
+              tooltip: {
+                show: false,
+              },
+            });
+
+            return {
+              tooltip: {
+                valueFormatter: anyFormatter(currencyFormatter),
+              },
+              grid: fullWidthGrid,
+              xAxis: {
+                type: "category",
+              },
+              yAxis: {
+                axisLabel: {
+                  formatter: currencyFormatter,
+                },
+              },
+              dataset: {
+                source: Object.values(dataset),
+                // required because not every row contains all tags
+                dimensions: ["_date", ...tags],
+              },
+              series,
+              onClick: (event) => {
+                const link = "../../account/Expenses/?filter=#{tag}".replace("{tag}", event.seriesName as string);
+                window.open(ledger.urlFor(link));
+              },
+            };
+          },
+        },
+        {
+          title: "Cost per Trip ✈️",
+          description:
+            "Each bar totals #travel expenses for one trip tag, keeping repeat visits in different years separate. Click a bar to see the expenses.",
+          height: "150px",
+          link: "../../income_statement/?filter=#travel",
+          kind: "echarts",
+          spec: async ({ panel, ledger, variables }) => {
+            const currencyFormatter = getCurrencyFormatter(variables.currency);
+            const result = await ledger.query<{ tags: string[]; value: Amount }>(
+              `SELECT tags, CONVERT(position, '${variables.currency}', date) AS value
+               WHERE account ~ '^Expenses:' AND 'travel' IN tags
+               ORDER BY date DESC`,
+            );
+
+            const tags: string[] = [];
+            const amounts: Record<string, number> = {};
+            for (const row of result) {
+              const tag = row.tags.find((tag) => tag.match(/-\d{4}/)) ?? "unknown";
+              if (!(tag in amounts)) {
+                tags.push(tag);
+                amounts[tag] = 0;
+              }
+              amounts[tag] += row.value.number;
+            }
+
+            const dataset = tags.map((tag) => ({ tag, value: amounts[tag] }));
+
+            panel.height = `${20 + dataset.length * 30}px`;
+            return {
+              dataset: {
+                source: dataset,
+              },
+              tooltip: {
+                valueFormatter: anyFormatter(currencyFormatter),
+              },
+              grid: { ...fullWidthGrid, top: 10, bottom: 10 },
+              xAxis: {
+                type: "value",
+                axisLabel: {
+                  formatter: currencyFormatter,
+                },
+              },
+              yAxis: {
+                type: "category",
+              },
+              series: [
+                {
+                  type: "bar",
+                  encode: { x: "value", y: "tag" },
+                  label: {
+                    show: true,
+                    position: "right",
+                    formatter: (params: any) => currencyFormatter(params.value.value),
+                  },
+                },
+              ],
+              onClick: (event) => {
+                const link = "../../account/Expenses/?filter=#{tag}".replace("{tag}", event.name);
                 window.open(ledger.urlFor(link));
               },
             };

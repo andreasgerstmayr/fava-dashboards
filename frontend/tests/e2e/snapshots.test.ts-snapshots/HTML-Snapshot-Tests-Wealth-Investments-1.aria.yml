@@ -67,36 +67,32 @@
   - heading "Overview" [level=3]:
     - link "Overview":
       - /url: /beancount/extension/FavaDashboards/?dashboard=overview
-  - heading "Assets" [level=3]:
-    - link "Assets":
-      - /url: /beancount/extension/FavaDashboards/?dashboard=assets
-  - heading "Income and Expenses" [level=3]:
-    - link "Income and Expenses":
-      - /url: /beancount/extension/FavaDashboards/?dashboard=income-and-expenses
-  - heading "Travelling" [level=3]:
-    - link "Travelling":
-      - /url: /beancount/extension/FavaDashboards/?dashboard=travelling
-  - heading "Sankey" [level=3]:
-    - link "Sankey":
-      - /url: /beancount/extension/FavaDashboards/?dashboard=sankey
-  - heading "Projection" [level=3]:
-    - link "Projection":
-      - /url: /beancount/extension/FavaDashboards/?dashboard=projection
+  - heading "Cash Flow" [level=3]:
+    - link "Cash Flow":
+      - /url: /beancount/extension/FavaDashboards/?dashboard=cash-flow
+  - heading "Spending" [level=3]:
+    - link "Spending":
+      - /url: /beancount/extension/FavaDashboards/?dashboard=spending
+  - heading "Wealth & Investments" [level=3]:
+    - link "Wealth & Investments":
+      - /url: /beancount/extension/FavaDashboards/?dashboard=wealth_investments
+  - heading "Travel" [level=3]:
+    - link "Travel":
+      - /url: /beancount/extension/FavaDashboards/?dashboard=travel
   - text: Currency
   - combobox "Currency"
   - button "Open"
-  - heading "Assets 🏦" [level=3]
-  - heading "Net Worth 💰" [level=3]:
-    - link "Net Worth 💰":
-      - /url: http://127.0.0.1:5000/beancount/income_statement/
-  - heading "Portfolio 📈" [level=3]
+  - heading "Portfolio Value 📈" [level=3]
   - heading "Portfolio Gains ✨" [level=3]
-  - heading "Asset Classes Year-over-Year 🏦" [level=3]
+  - heading "Asset Allocation 🏦" [level=3]
+  - group "categories":
+    - button "All assets" [pressed]
+    - button "Only investments"
   - heading "Asset Classes 🏦" [level=3]
-  - group:
+  - group "categories":
     - button "All assets" [pressed]
     - button "Only investments"
-  - heading "Assets Allocation 🏦" [level=3]
-  - group:
-    - button "All assets" [pressed]
-    - button "Only investments"
+  - heading "Asset Classes Year-over-Year 🏦" [level=3]
+  - heading "Net Worth Projection 💰" [level=3]:
+    - link "Net Worth Projection 💰":
+      - /url: http://127.0.0.1:5000/beancount/balance_sheet/
