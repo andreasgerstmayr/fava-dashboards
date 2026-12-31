@@ -94,6 +94,18 @@
   - heading "Avg. Savings per Month ✨" [level=3]:
     - link "Avg. Savings per Month ✨":
       - /url: http://127.0.0.1:5000/beancount/income_statement/
+  - heading "Income and Savings 📈" [level=3]:
+    - link "Income and Savings 📈":
+      - /url: http://127.0.0.1:5000/beancount/income_statement/
+  - text: Durable purchases
+  - group "Durable purchases":
+    - button "Immediate" [pressed]
+    - button "Depreciated"
+    - button "Exclude"
+  - text: Exceptional expenses
+  - group "Exceptional expenses":
+    - button "Include" [pressed]
+    - button "Exclude"
   - heading "Savings Heatmap 💰" [level=3]:
     - link "Savings Heatmap 💰":
       - /url: http://127.0.0.1:5000/beancount/income_statement/
@@ -104,8 +116,8 @@
   - heading "Expenses Categories (per month) 💸" [level=3]:
     - link "Expenses Categories (per month) 💸":
       - /url: http://127.0.0.1:5000/beancount/account/Expenses/?r=changes
-  - heading "Recurring, Regular and Irregular Expenses 🔁" [level=3]:
-    - link "Recurring, Regular and Irregular Expenses 🔁":
+  - heading "Expenses by Type 🔁" [level=3]:
+    - link "Expenses by Type 🔁":
       - /url: http://127.0.0.1:5000/beancount/income_statement/
   - heading "Food Expenses 🥐" [level=3]:
     - link "Food Expenses 🥐":
@@ -124,68 +136,43 @@
   - strong: "Account:"
   - link "Expenses":
     - /url: "#"
-  - heading /Top \d+ Largest Expenses/ [level=3]
+  - heading "Durable and Exceptional Expenses" [level=3]
   - grid:
     - rowgroup:
-      - row "date payee narration position":
-        - columnheader "date"
-        - columnheader "payee"
-        - columnheader "narration"
-        - columnheader "position"
+      - row "Date Type Payee Description Amount":
+        - columnheader "Date"
+        - columnheader "Type"
+        - columnheader "Payee"
+        - columnheader "Description"
+        - columnheader "Amount"
     - rowgroup:
-      - row /\d+-\d+-\d+ Wedding \d+ USD/:
+      - row /\d+-\d+-\d+ Durable Car purchase \$\d+,\d+/:
         - gridcell /\d+-\d+-\d+/
+        - gridcell "Durable"
+        - gridcell
+        - gridcell "Car purchase"
+        - gridcell /\$\d+,\d+/
+      - row /\d+-\d+-\d+ Exceptional Wedding \$\d+,\d+/:
+        - gridcell /\d+-\d+-\d+/
+        - gridcell "Exceptional"
         - gridcell
         - gridcell "Wedding"
-        - gridcell /\d+ USD/
-      - row /\d+-\d+-\d+ RiverBank Properties Paying the rent \d+ USD/:
+        - gridcell /\$\d+,\d+/
+      - row /\d+-\d+-\d+ Durable Gaming PC purchase \$\d+,\d+/:
         - gridcell /\d+-\d+-\d+/
-        - gridcell "RiverBank Properties"
-        - gridcell "Paying the rent"
-        - gridcell /\d+ USD/
-      - row /\d+-\d+-\d+ RiverBank Properties Paying the rent \d+ USD/:
+        - gridcell "Durable"
+        - gridcell
+        - gridcell "Gaming PC purchase"
+        - gridcell /\$\d+,\d+/
+      - row /\d+-\d+-\d+ Durable Hardware Store Notebook \$\d+/:
         - gridcell /\d+-\d+-\d+/
-        - gridcell "RiverBank Properties"
-        - gridcell "Paying the rent"
-        - gridcell /\d+ USD/
-      - row /\d+-\d+-\d+ RiverBank Properties Paying the rent \d+ USD/:
-        - gridcell /\d+-\d+-\d+/
-        - gridcell "RiverBank Properties"
-        - gridcell "Paying the rent"
-        - gridcell /\d+ USD/
-      - row /\d+-\d+-\d+ RiverBank Properties Paying the rent \d+ USD/:
-        - gridcell /\d+-\d+-\d+/
-        - gridcell "RiverBank Properties"
-        - gridcell "Paying the rent"
-        - gridcell /\d+ USD/
-      - row /\d+-\d+-\d+ RiverBank Properties Paying the rent \d+ USD/:
-        - gridcell /\d+-\d+-\d+/
-        - gridcell "RiverBank Properties"
-        - gridcell "Paying the rent"
-        - gridcell /\d+ USD/
-      - row /\d+-\d+-\d+ RiverBank Properties Paying the rent \d+ USD/:
-        - gridcell /\d+-\d+-\d+/
-        - gridcell "RiverBank Properties"
-        - gridcell "Paying the rent"
-        - gridcell /\d+ USD/
-      - row /\d+-\d+-\d+ RiverBank Properties Paying the rent \d+ USD/:
-        - gridcell /\d+-\d+-\d+/
-        - gridcell "RiverBank Properties"
-        - gridcell "Paying the rent"
-        - gridcell /\d+ USD/
-      - row /\d+-\d+-\d+ RiverBank Properties Paying the rent \d+ USD/:
-        - gridcell /\d+-\d+-\d+/
-        - gridcell "RiverBank Properties"
-        - gridcell "Paying the rent"
-        - gridcell /\d+ USD/
-      - row /\d+-\d+-\d+ RiverBank Properties Paying the rent \d+ USD/:
-        - gridcell /\d+-\d+-\d+/
-        - gridcell "RiverBank Properties"
-        - gridcell "Paying the rent"
-        - gridcell /\d+ USD/
+        - gridcell "Durable"
+        - gridcell "Hardware Store"
+        - gridcell "Notebook"
+        - gridcell /\$\d+/
   - paragraph: "Rows per page:"
   - combobox "Rows per page:"
-  - paragraph: /1–\d+ of \d+/
+  - paragraph: 1–4 of 4
   - button "Go to previous page" [disabled]
   - button "Go to next page" [disabled]
   - status
