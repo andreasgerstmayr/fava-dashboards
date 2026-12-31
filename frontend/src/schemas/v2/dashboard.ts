@@ -5,7 +5,8 @@ import { Ledger } from "./ledger";
 import { MaybePromise } from "./utils";
 import { ResolvedVariables, VariableInput } from "./variables";
 
-// Ideally, we'd expose z.input<typeof ...Schema>; however, the inferred types are not easily readable
+// Ideally, we'd expose z.input<typeof ...Schema>; however, the inferred types are not easily readable.
+// Keep shared fields in sync with the runtime schemas in schema.ts.
 
 export interface ConfigInput {
   dashboards: DashboardInput[];
@@ -29,6 +30,7 @@ export interface DashboardInput {
 
 interface BasePanelInput {
   title?: string;
+  description?: string;
   width?: string;
   height?: string;
   link?: string;

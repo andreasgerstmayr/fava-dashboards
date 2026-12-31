@@ -87,6 +87,7 @@ Dashboard variables are available to all panels in that dashboard, and panel var
 
 ### Panel Properties
 * `title`: optional title of the panel
+* `description`: optional text displayed in a tooltip when hovering over the panel title
 * `width`: optional width of the panel. Default: 100%
 * `height`: optional height of the panel. Default: 400px
 * `link`: optional link target of the panel header

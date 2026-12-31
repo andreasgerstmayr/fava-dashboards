@@ -39,7 +39,7 @@ export function PanelCard({ ledger, dashboard, panel }: PanelCardProps) {
     >
       <Card variant="outlined" sx={{ padding: 2, ...config.theme?.dashboard?.panel?.style }}>
         <Stack sx={{ height: 40, flexDirection: "row", justifyContent: "space-between", marginBottom: 2 }}>
-          <h3 className="title" style={{ marginBottom: 0 }}>
+          <h3 className="title" style={{ marginBottom: 0 }} title={panel.description}>
             {panel.link ? (
               <a
                 href={urlFor(panel.link)}
