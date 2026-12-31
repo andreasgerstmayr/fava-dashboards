@@ -24,6 +24,7 @@ declare module "fava-dashboards" {
   
   interface BasePanelInput {
       title?: string;
+      description?: string;
       width?: string;
       height?: string;
       link?: string;
