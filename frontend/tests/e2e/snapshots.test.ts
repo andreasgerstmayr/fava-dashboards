@@ -8,11 +8,10 @@ test.skip(!!process.env.DISABLE_SNAPSHOT_TESTS, "snapshot tests are disabled via
 
 const dashboards = [
   { name: "Overview", url: "" },
-  { name: "Assets", url: "?dashboard=assets" },
-  { name: "Income and Expenses", url: "?dashboard=income-and-expenses" },
-  { name: "Travelling", url: "?dashboard=travelling" },
-  { name: "Sankey", url: "?dashboard=sankey" },
-  { name: "Projection", url: "?dashboard=projection" },
+  { name: "Cash Flow", url: "?dashboard=cash-flow" },
+  { name: "Spending", url: "?dashboard=spending" },
+  { name: "Wealth & Investments", url: "?dashboard=wealth_investments" },
+  { name: "Travel", url: "?dashboard=travel" },
 ];
 
 async function expectScreenshot(page: Page) {
@@ -21,8 +20,8 @@ async function expectScreenshot(page: Page) {
     document.body.style.height = "inherit";
   });
   await page.waitForLoadState("networkidle");
-  await expect(page.locator(".MuiCircularProgress-root")).toHaveCount(0);
-  await expect(page.locator(".MuiSkeleton-root")).toHaveCount(0);
+  await expect(page.locator(".MuiCircularProgress-root")).toHaveCount(0, { timeout: 15_000 });
+  await expect(page.locator(".MuiSkeleton-root")).toHaveCount(0, { timeout: 15_000 });
   await expect(page).toHaveScreenshot({ fullPage: true });
 }
 

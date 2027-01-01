@@ -163,6 +163,11 @@ option "operating_currency" "USD"
   Assets:US:BofA:Checking                          -79.93 USD
   Expenses:Housing:Internet                         79.93 USD
 
+2020-04-01 * "Gaming PC purchase" #durable
+  dashboard_depreciate: "1y"
+  Liabilities:AccountsPayable                    -5000.00 USD
+  Expenses:Shopping:Electronics                   5000.00 USD
+
 2020-04-02 balance Assets:US:BofA:Checking       23253.52 USD
 
 2020-04-03 * "RiverBank Properties" "Paying the rent" #recurring
@@ -315,11 +320,15 @@ option "operating_currency" "USD"
   Assets:US:BofA:Checking                          -65.00 USD
   Expenses:Housing:Electricity                      65.00 USD
 
+2020-10-15 * "Wedding" #wedding #exceptional
+  Assets:US:BofA:Checking                       -20000.00 USD
+  Expenses:Wedding
+
 2020-10-18 * "Verizon Wireless" ""
   Assets:US:BofA:Checking                          -65.35 USD
   Expenses:Housing:Phone                            65.35 USD
 
-2020-10-22 balance Assets:US:BofA:Checking       22900.73 USD
+2020-10-22 balance Assets:US:BofA:Checking        2900.73 USD
 
 2020-10-23 * "Wine-Tarner Cable" ""
   Assets:US:BofA:Checking                          -80.13 USD
@@ -341,7 +350,7 @@ option "operating_currency" "USD"
   Assets:US:BofA:Checking                          -65.00 USD
   Expenses:Housing:Electricity                      65.00 USD
 
-2020-11-14 balance Assets:US:BofA:Checking       20627.99 USD
+2020-11-14 balance Assets:US:BofA:Checking         627.99 USD
 
 2020-11-18 * "Verizon Wireless" ""
   Assets:US:BofA:Checking                          -56.26 USD
@@ -359,7 +368,7 @@ option "operating_currency" "USD"
   Assets:US:BofA:Checking                        -2400.00 USD
   Expenses:Housing:Rent                           2400.00 USD
 
-2020-12-06 balance Assets:US:BofA:Checking       23227.31 USD
+2020-12-06 balance Assets:US:BofA:Checking        3227.31 USD
 
 2020-12-09 * "EDISON POWER" ""
   Assets:US:BofA:Checking                          -65.00 USD
@@ -373,7 +382,12 @@ option "operating_currency" "USD"
   Assets:US:BofA:Checking                          -80.04 USD
   Expenses:Housing:Internet                         80.04 USD
 
-2020-12-29 balance Assets:US:BofA:Checking       25192.27 USD
+2020-12-29 balance Assets:US:BofA:Checking        5192.27 USD
+
+2021-01-01 * "Car purchase" #durable
+  dashboard_depreciate: "10y"
+  Liabilities:AccountsPayable                   -25000.00 USD
+  Expenses:Transport:Car:Purchase                25000.00 USD
 
 2021-01-03 * "RiverBank Properties" "Paying the rent" #recurring
   Assets:US:BofA:Checking                        -2400.00 USD
@@ -386,10 +400,6 @@ option "operating_currency" "USD"
 2021-01-08 * "EDISON POWER" ""
   Assets:US:BofA:Checking                          -65.00 USD
   Expenses:Housing:Electricity                      65.00 USD
-
-2021-01-15 * "Wedding" #wedding #irregular
-  Assets:US:BofA:Checking                       -20000.00 USD
-  Expenses:Wedding
 
 2021-01-19 * "Verizon Wireless" ""
   Assets:US:BofA:Checking                          -54.81 USD
@@ -4396,7 +4406,7 @@ option "operating_currency" "USD"
   Expenses:Taxes:Y2022:US:SocSec                   281.54 USD
 
 
-2022-02-28 * "Hardware Store" "Notebook"
+2022-02-28 * "Hardware Store" "Notebook" #durable
   Assets:US:BofA:Checking                         -900.00 USD
   Expenses:Shopping:Electronics
 
@@ -4466,6 +4476,7 @@ option "operating_currency" "USD"
 1980-05-12 open Expenses:Food:Restaurant
 1980-05-12 open Expenses:Food:Coffee
 1980-05-12 open Expenses:Food:Alcohol
+1980-05-12 open Expenses:Transport:Car:Purchase
 1980-05-12 open Expenses:Transport:Tram
 1980-05-12 open Expenses:Housing:Rent
 1980-05-12 open Expenses:Housing:Electricity

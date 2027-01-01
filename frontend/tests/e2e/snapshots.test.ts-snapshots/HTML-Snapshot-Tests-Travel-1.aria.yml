@@ -67,24 +67,24 @@
   - heading "Overview" [level=3]:
     - link "Overview":
       - /url: /beancount/extension/FavaDashboards/?dashboard=overview
-  - heading "Assets" [level=3]:
-    - link "Assets":
-      - /url: /beancount/extension/FavaDashboards/?dashboard=assets
-  - heading "Income and Expenses" [level=3]:
-    - link "Income and Expenses":
-      - /url: /beancount/extension/FavaDashboards/?dashboard=income-and-expenses
-  - heading "Travelling" [level=3]:
-    - link "Travelling":
-      - /url: /beancount/extension/FavaDashboards/?dashboard=travelling
-  - heading "Sankey" [level=3]:
-    - link "Sankey":
-      - /url: /beancount/extension/FavaDashboards/?dashboard=sankey
-  - heading "Projection" [level=3]:
-    - link "Projection":
-      - /url: /beancount/extension/FavaDashboards/?dashboard=projection
+  - heading "Cash Flow" [level=3]:
+    - link "Cash Flow":
+      - /url: /beancount/extension/FavaDashboards/?dashboard=cash-flow
+  - heading "Spending" [level=3]:
+    - link "Spending":
+      - /url: /beancount/extension/FavaDashboards/?dashboard=spending
+  - heading "Wealth & Investments" [level=3]:
+    - link "Wealth & Investments":
+      - /url: /beancount/extension/FavaDashboards/?dashboard=wealth_investments
+  - heading "Travel" [level=3]:
+    - link "Travel":
+      - /url: /beancount/extension/FavaDashboards/?dashboard=travel
   - text: Currency
   - combobox "Currency"
   - button "Open"
-  - heading "Net Worth 💰" [level=3]:
-    - link "Net Worth 💰":
-      - /url: http://127.0.0.1:5000/beancount/income_statement/
+  - heading "Annual Travel Costs 📅" [level=3]:
+    - link "Annual Travel Costs 📅":
+      - /url: http://127.0.0.1:5000/beancount/income_statement/?filter=%23travel
+  - heading "Cost per Trip ✈️" [level=3]:
+    - link "Cost per Trip ✈️":
+      - /url: http://127.0.0.1:5000/beancount/income_statement/?filter=%23travel
